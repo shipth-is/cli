@@ -1,6 +1,7 @@
 import fg from 'fast-glob'
 
 import {
+  DEFAULT_EXCLUDE_GLOBS,
   DEFAULT_PLATFORM_GLOBS,
   LEGACY_DEFAULT_IGNORED_FILES_GLOBS,
   LEGACY_DEFAULT_SHIPPED_FILES_GLOBS,
@@ -10,6 +11,10 @@ import type {LogFunction} from '@cli/utils/ship/types.js'
 
 const WARN_LEARN_MORE = 'Learn more: https://shipth.is/docs/guides/controlling-uploaded-files'
 const WARN_LEGACY_DEFAULT = 'Using legacy default globs - you should upgrade to the new globs. ' + WARN_LEARN_MORE
+const WARN_OLD_DEFAULT_EXCLUDE =
+  'The default exclude globs in shipthis.json are out of date - using the new defaults. ' +
+  'Replace globs.base.exclude in shipthis.json to remove this warning. ' +
+  WARN_LEARN_MORE
 const WARN_MISSING_GLOBS = 'No file globs configured in shipthis.json; using defaults. ' + WARN_LEARN_MORE
 const WARN_UPGRADE_GLOBS =
   'Using legacy custom file selection globs - you should upgrade to the new globs. ' + WARN_LEARN_MORE
@@ -48,6 +53,12 @@ function isLegacyShippedDefault(shippedFilesGlobs: string[]): boolean {
   return arraysEqual(LEGACY_DEFAULT_SHIPPED_FILES_GLOBS, normalized)
 }
 
+// `globs.base.exclude` is the old default list, unchanged (the excludes written before DEFAULT_EXCLUDE_GLOBS).
+function isOldDefaultExclude(exclude: string[] | undefined): boolean {
+  const normalized = normalize(exclude)
+  return Boolean(normalized) && arraysEqual(LEGACY_DEFAULT_IGNORED_FILES_GLOBS, normalized!)
+}
+
 // Merge `shipthis.json` globs with defaults so every tier has concrete include/exclude arrays.
 function getSafeGlobsConfig(pc: ProjectConfig): GlobsConfig {
   return {
@@ -56,7 +67,10 @@ function getSafeGlobsConfig(pc: ProjectConfig): GlobsConfig {
       include: pc.globs?.android?.include ?? DEFAULT_PLATFORM_GLOBS.android.include,
     },
     base: {
-      exclude: pc.globs?.base?.exclude ?? DEFAULT_PLATFORM_GLOBS.base.exclude,
+      // An unchanged old default list is replaced with the new one; custom lists are used as they are.
+      exclude: isOldDefaultExclude(pc.globs?.base?.exclude)
+        ? DEFAULT_EXCLUDE_GLOBS
+        : (pc.globs?.base?.exclude ?? DEFAULT_PLATFORM_GLOBS.base.exclude),
       include: pc.globs?.base?.include ?? DEFAULT_PLATFORM_GLOBS.base.include,
     },
     ios: {
@@ -103,6 +117,7 @@ export function getFinalRuleset(
   // Warn when `globs` is missing from shipthis.json; no warning when `globs` is explicitly set.
   // No warning without a shipthis.json - there is no file to put globs in.
   if (!hasLegacy) {
+    if (isOldDefaultExclude(globs?.base?.exclude)) return returnNewOrDefaults(WARN_OLD_DEFAULT_EXCLUDE)
     return returnNewOrDefaults(hasGlobs || !projectConfig ? undefined : WARN_MISSING_GLOBS)
   }
 
