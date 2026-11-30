@@ -8,6 +8,7 @@ export const LEGACY_DEFAULT_SHIPPED_FILES_GLOBS = ['**/*']
 
 // Generated from the Godot gitignore https://github.com/github/gitignore/blob/main/Godot.gitignore
 // And included the shipthis.json and shipthis-*.zip
+// Do not edit - this is also the old default globs.base.exclude, used to detect it in shipthis.json
 export const LEGACY_DEFAULT_IGNORED_FILES_GLOBS = [
   '.git',
   '.gitignore',
@@ -53,6 +54,56 @@ export const LEGACY_DEFAULT_IGNORED_FILES_GLOBS = [
   '.env',
 ]
 
+// Default excludes for `globs.base.exclude`. These are globs, not .gitignore patterns:
+// a pattern with no `/` matches only in the project root, so `**/` matches at any depth,
+// and a folder needs `folder/**` (a trailing slash matches nothing).
+export const DEFAULT_EXCLUDE_GLOBS = [
+  '.git',
+  '.gitignore',
+  'shipthis.json',
+  'shipthis-*.zip',
+  '.godot/**',
+  '.nomedia',
+  '.import/**',
+  'export.cfg',
+  'export_credentials.cfg',
+  '**/*.translation',
+  '.mono/**',
+  'data_*/**',
+  'mono_crash.*.json',
+  '**/*.apk',
+  '**/*.aab',
+  // OS cruft
+  '**/.DS_Store',
+  '**/Thumbs.db',
+  // IDE project files
+  '**/*.iml',
+  '**/.idea/**',
+  '**/.vscode/**',
+  // Gradle + build outputs. Not all of android/build: that is the Android build template.
+  // Each Gradle module of the template writes its intermediates to its own build/ folder.
+  '**/.gradle/**',
+  'android/build/build/**',
+  'android/build/*/build/**',
+  // Android local config
+  '**/local.properties',
+  // Signing (keep secrets out of git)
+  '**/*.jks',
+  '**/*.keystore',
+  '**/keystore.properties',
+  // NDK
+  '**/.cxx/**',
+  '**/.externalNativeBuild/**',
+  // Misc temp
+  '**/*.log',
+  '**/*.tmp',
+  '**/*.temp',
+  '**/*.swp',
+  '**/*.swo',
+  '**/*~',
+  '**/.env',
+]
+
 // Canonical platform-aware defaults for `projectConfig.globs`
 export const DEFAULT_PLATFORM_GLOBS: GlobsConfig = {
   android: {
@@ -60,7 +111,7 @@ export const DEFAULT_PLATFORM_GLOBS: GlobsConfig = {
     include: [],
   },
   base: {
-    exclude: LEGACY_DEFAULT_IGNORED_FILES_GLOBS,
+    exclude: DEFAULT_EXCLUDE_GLOBS,
     include: LEGACY_DEFAULT_SHIPPED_FILES_GLOBS,
   },
   ios: {
