@@ -58,6 +58,18 @@ describe('getFinalRuleset (ship/glob)', () => {
     expect(resolved.exclude).to.deep.equal(['some/legacy-ignore/**'])
   })
 
+  it('uses the new default excludes when legacy `shippedFilesGlobs` is customized and `ignoredFilesGlobs` is missing', () => {
+    const projectConfig = {
+      shippedFilesGlobs: ['**/*.ts'],
+    }
+
+    const resolved = getFinalRuleset(projectConfig, [Platform.ANDROID])
+
+    expect(resolved.warning).to.equal(LEGACY_UPGRADE_WARNING_MESSAGE)
+    expect(resolved.include).to.deep.equal(['**/*.ts'])
+    expect(resolved.exclude).to.deep.equal(DEFAULT_EXCLUDE_GLOBS)
+  })
+
   it('in new mode, applies platform cross-excludes only when shipping exactly one platform', () => {
     const projectConfig = {
       shippedFilesGlobs: LEGACY_DEFAULT_SHIPPED_FILES_GLOBS,

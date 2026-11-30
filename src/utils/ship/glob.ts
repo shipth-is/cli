@@ -133,7 +133,8 @@ export function getFinalRuleset(
     return {
       warning: WARN_UPGRADE_GLOBS,
       include: shippedFilesGlobs ?? LEGACY_DEFAULT_SHIPPED_FILES_GLOBS,
-      exclude: ignoredFilesGlobs ?? LEGACY_DEFAULT_IGNORED_FILES_GLOBS,
+      // No custom excludes: use the current defaults, not the old list
+      exclude: ignoredFilesGlobs ?? DEFAULT_EXCLUDE_GLOBS,
     }
   }
 
