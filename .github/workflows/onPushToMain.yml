@@ -10,7 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
       id-token: write
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +18,7 @@ jobs:
           node-version: '24.x'
           registry-url: 'https://registry.npmjs.org/'
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Run tests
         run: npm test
       - name: Check if version already exists
@@ -57,16 +56,9 @@ jobs:
             echo "skipped=false" >> $GITHUB_OUTPUT
             echo "tag=v$package_version" >> $GITHUB_OUTPUT
           fi
-      - name: Setup git
-        if: ${{ steps.version-check.outputs.skipped == 'false' }}
-        run: |
-          git config --global user.email ${{ secrets.GH_EMAIL }}
-          git config --global user.name ${{ secrets.GH_USERNAME }}
       - name: Run build
         if: ${{ steps.version-check.outputs.skipped == 'false' }}
-        run: |
-          npm install
-          npm run build
+        run: npm run build
       - name: Verify build
         if: ${{ steps.version-check.outputs.skipped == 'false' }}
         run: |
