@@ -238,6 +238,14 @@ describe('toHandledError (utils/errors)', () => {
     expect(handled.statusCode).to.equal(401)
   })
 
+  it('keeps the status code of the other errors it handles', () => {
+    const error = Object.assign(new AxiosError('Request failed with status code 404', 'ERR_BAD_REQUEST'), {
+      response: {status: 404},
+    })
+
+    expect(toHandledError(error).statusCode).to.equal(404)
+  })
+
   it('gives no status code for a network error', () => {
     const handled = toHandledError(new AxiosError('Network Error', 'ERR_NETWORK'))
 
