@@ -118,7 +118,7 @@ export function toHandledError(error: any, context: {projectId?: string} = {}) {
       return new HandledError(msg)
     }
     case 401:
-      return new HandledError(`Unauthorized. Please run \`shipthis login\` to log in.`)
+      return new HandledError(`Unauthorized. Please run \`shipthis login\` to log in.`, 401)
     case 500:
       return new HandledError(`Server error. Please try again later.`)
     default:
