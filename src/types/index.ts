@@ -45,7 +45,7 @@ export type ShipGameFlags = {
   dryRun?: boolean
 }
 export class HandledError extends Error {
-  constructor(message: string) {
+  constructor(message: string, public readonly statusCode?: number) {
     super(message)
     this.name = 'HandledError'
   }

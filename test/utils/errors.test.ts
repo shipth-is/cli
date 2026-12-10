@@ -1,3 +1,4 @@
+import {AxiosError} from 'axios'
 import {expect} from 'chai'
 
 import {HandledError} from '@cli/types/index.js'
@@ -8,6 +9,7 @@ import {
   getS3Error,
   isRetryable,
   toAppleHandledError,
+  toHandledError,
 } from '@cli/utils/errors.js'
 
 // The shape Spaces really answers with, taken from a live failed request
@@ -220,5 +222,35 @@ describe('archived game errors (utils/errors)', () => {
     const error = {response: {data: {error: 'Upload not found'}, status: 404}}
 
     expect(getErrorMessage(error)).to.equal('Upload not found')
+  })
+})
+
+describe('toHandledError (utils/errors)', () => {
+  // The status command reads the code to tell an expired login from no internet
+  it('keeps the 401 status code', () => {
+    const error = Object.assign(new AxiosError('Request failed with status code 401', 'ERR_BAD_REQUEST'), {
+      response: {status: 401},
+    })
+    const handled = toHandledError(error)
+
+    expect(handled).to.be.instanceOf(HandledError)
+    expect(handled.message).to.include('shipthis login')
+    expect(handled.statusCode).to.equal(401)
+  })
+
+  it('keeps the status code of the other errors it handles', () => {
+    const error = Object.assign(new AxiosError('Request failed with status code 404', 'ERR_BAD_REQUEST'), {
+      response: {status: 404},
+    })
+
+    expect(toHandledError(error).statusCode).to.equal(404)
+  })
+
+  it('gives no status code for a network error', () => {
+    const handled = toHandledError(new AxiosError('Network Error', 'ERR_NETWORK'))
+
+    expect(handled).to.be.instanceOf(HandledError)
+    expect(handled.message).to.equal('Please check your internet connection.')
+    expect(handled.statusCode).to.equal(undefined)
   })
 })

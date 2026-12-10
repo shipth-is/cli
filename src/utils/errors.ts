@@ -115,12 +115,12 @@ export function toHandledError(error: any, context: {projectId?: string} = {}) {
       const msg = projectId
         ? `Game "${getShortUUID(projectId)}" not found. You may not have access to this game.\nRun \`shipthis game list\` to see your games.`
         : 'Requested resource not found.'
-      return new HandledError(msg)
+      return new HandledError(msg, statusCode)
     }
     case 401:
-      return new HandledError(`Unauthorized. Please run \`shipthis login\` to log in.`)
+      return new HandledError(`Unauthorized. Please run \`shipthis login\` to log in.`, statusCode)
     case 500:
-      return new HandledError(`Server error. Please try again later.`)
+      return new HandledError(`Server error. Please try again later.`, statusCode)
     default:
       return error
   }
