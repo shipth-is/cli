@@ -8,7 +8,7 @@ import {SerializedCookieJar} from 'tough-cookie'
 import {getSelf, setAuthToken} from '@cli/api/index.js'
 import {Auth} from '@cli/apple/expo.js'
 import {AUTH_ENV_VAR_NAME, DetailsFlags} from '@cli/constants/index.js'
-import {AuthConfig, HandledError, ProjectConfig} from '@cli/types'
+import {AuthConfig, HandledError, ProjectConfig, SelfWithJWT} from '@cli/types'
 import {getNoGameError, toAppleHandledError} from '@cli/utils/index.js'
 
 export type Flags<T extends typeof Command> = Interfaces.InferredFlags<(typeof BaseCommand)['baseFlags'] & T['flags']>
@@ -61,6 +61,8 @@ export abstract class BaseCommand<T extends typeof Command> extends Command {
 
   // Returns the current auth config - prefers to use the env var for the ShipThis user.
   // The Apple cookies always come from the file, as there is no env var for them.
+  // A token that fails getSelf() is still returned. BaseAuthenticatedCommand checks it
+  // again and stops, and `status` checks it to show NO or "not checked".
   public async getAuthConfig(): Promise<AuthConfig> {
     const envVarValue = process.env[AUTH_ENV_VAR_NAME]
     const fileConfig = await this.getAuthConfigFromFile()
@@ -68,11 +70,9 @@ export abstract class BaseCommand<T extends typeof Command> extends Command {
 
     // Set after reading the file, as reading the file sets the token from the file
     setAuthToken(envVarValue)
-    const self = await getSelf()
-    const selfWithJwt = {
-      ...self,
-      jwt: envVarValue,
-    }
+    const self = await getSelf().catch(() => null)
+    // With no self there is no email or id, only the token
+    const selfWithJwt = {...self, jwt: envVarValue} as SelfWithJWT
     return {
       ...fileConfig,
       shipThisUser: selfWithJwt,

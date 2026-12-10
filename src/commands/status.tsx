@@ -5,6 +5,7 @@ import {getSelf} from '@cli/api/index.js'
 import {BaseCommand} from '@cli/baseCommands/index.js'
 import {Command, NextSteps, StatusTable} from '@cli/components/index.js'
 import {WIZARD_COMMANDS} from '@cli/constants/commands.js'
+import {AUTH_ENV_VAR_NAME} from '@cli/constants/index.js'
 import {AuthConfig, HandledError} from '@cli/types'
 import {isCWDGitRepo, isCWDGodotGame} from '@cli/utils/index.js'
 
@@ -14,6 +15,8 @@ type LoginCheck = 'no' | 'unknown' | 'yes'
 // Any other error (no internet, a 5xx) does not show that the user is logged out.
 async function checkLogin(authConfig: AuthConfig): Promise<LoginCheck> {
   if (!authConfig.shipThisUser) return 'no'
+  // With SHIPTHIS_TOKEN, getAuthConfig() has already asked the API. An email means it worked.
+  if (process.env[AUTH_ENV_VAR_NAME] && authConfig.shipThisUser.email) return 'yes'
   try {
     await getSelf()
     return 'yes'
