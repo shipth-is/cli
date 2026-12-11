@@ -2,12 +2,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import axios from 'axios'
 import {expect} from 'chai'
 
-// Point the API at a closed local port so importCredential rejects without touching
-// the network. This must happen before the modules that read it are loaded.
-process.env.SHIPTHIS_DOMAIN = '127.0.0.1:1'
-const {importKeystore} = await import('@cli/utils/query/useImportKeystore.js')
+import {importKeystore} from '@cli/utils/query/useImportKeystore.js'
 
 async function expectRejection(promise: Promise<unknown>): Promise<void> {
   try {
@@ -25,8 +23,17 @@ describe('importKeystore (query/useImportKeystore)', () => {
   let workDir: string
   let originalCwd: string
   let jksFilePath: string
+  let requestCount: number
+  const originalAdapter = axios.defaults.adapter
 
   beforeEach(() => {
+    // Fail every request so importCredential rejects without touching the network
+    requestCount = 0
+    axios.defaults.adapter = async () => {
+      requestCount++
+      throw new Error('Network disabled in tests')
+    }
+
     originalCwd = process.cwd()
     workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipthis-keystore-test-'))
     jksFilePath = path.join(workDir, 'keyStore.jks')
@@ -35,6 +42,7 @@ describe('importKeystore (query/useImportKeystore)', () => {
   })
 
   afterEach(() => {
+    axios.defaults.adapter = originalAdapter
     process.chdir(originalCwd)
     fs.rmSync(workDir, {force: true, recursive: true})
   })
@@ -49,6 +57,7 @@ describe('importKeystore (query/useImportKeystore)', () => {
       }),
     )
 
+    expect(requestCount).to.equal(1)
     // The generated zip holds the keystore and both passwords in plaintext
     expect(generatedZips(workDir)).to.deep.equal([])
   })
@@ -59,6 +68,7 @@ describe('importKeystore (query/useImportKeystore)', () => {
 
     await expectRejection(importKeystore({gameId: 'test-game-id', zipFilePath: callerZip}))
 
+    expect(requestCount).to.equal(1)
     expect(fs.existsSync(callerZip)).to.equal(true)
   })
 
