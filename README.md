@@ -329,17 +329,15 @@ The iOS steps are described in the [iOS setup guide](https://shipth.is/docs/ios)
 
 ### How do I debug a failed build?
 
-If a build fails, rerun it for only the failing platform with the `--follow` flag to view the logs in real time:
+When a build fails, the error that caused it is shown at the end of the log.
+
+If you need more detail, rerun it for only the failing platform with the `--follow` and `--verbose` flags:
 
 ```bash
-shipthis game ship --platform android --follow
+shipthis game ship --platform android --follow --verbose
 ```
 
-For additional debugging, you can include the `--verbose` flag - this enables detailed logging locally and on the build server, including running the Godot export with verbose output:
-
-```bash
-shipthis game ship --platform ios --follow --verbose
-```
+`--follow` shows the full log in real time. `--verbose` adds detailed logging, including running the Godot export with verbose output.
 
 You can review logs at any time in the [dashboard](https://shipth.is/dashboard?ref=github_readme) under the "Jobs" tab.
 

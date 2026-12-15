@@ -2,8 +2,8 @@ import {WEB_URL} from '@cli/constants/config.js'
 import {Job, Platform} from '@cli/types'
 import {getShortUUID} from '@cli/utils/uuid.js'
 
-// The last 10 lines of an iOS build hold the fastlane summary table, not the
-// error that caused it. 25 lines reaches back past the table.
+// A failed build ends with a short block that shows the error that caused it.
+// 25 lines shows that block and some of the output before it.
 export const FAILURE_LOG_TAIL_LENGTH = 25
 
 // One failed job, in the form ship-failure.md.ejs needs
