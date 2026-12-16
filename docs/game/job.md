@@ -9,7 +9,7 @@ A **job** is a set of work done to create a new build of your game. You can crea
 
 Running the [ship command](/docs/reference/game/ship) will create a new job, and then automatically run the [`shipthis game job status`](/docs/reference/game/job#game-job-status) command with the `--follow` flag set so that you can watch the build in **real-time**.
 
-**You can also watch and view jobs within the [ShipThis Dashboard](/dashboard).**
+**You can also watch and view jobs within the [ShipThis Dashboard](https://shipth.is/dashboard).**
 :::
 
 ## Example
