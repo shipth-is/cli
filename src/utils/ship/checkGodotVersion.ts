@@ -17,9 +17,6 @@ const getMajorDriftError = (detected: string, configured: string) =>
   `so the build was not started.\n\n` +
   getVersionFixHint(detected)
 
-const getMinorDriftWarning = (detected: string, configured: string) =>
-  `${getVersionMismatch(detected, configured)}\n\n` + getVersionFixHint(detected)
-
 // We only know that it is a Godot 4 project, so do not say that it targets the version we guessed
 const getGuessedMajorDriftError = (guessed: string, configured: string) =>
   `This is a Godot ${guessed.split('.')[0]} project, but this game is set to build with Godot ${configured}.\n` +
@@ -42,5 +39,7 @@ export function checkGodotVersion(configured: string | undefined, warnLog: (mess
     throw new Error(isGuess ? getGuessedMajorDriftError(version, configured) : getMajorDriftError(version, configured))
   }
 
-  if (drift === 'minor' && !isGuess) warnLog(getMinorDriftWarning(version, configured))
+  if (drift === 'minor' && !isGuess) {
+    warnLog(`${getVersionMismatch(version, configured)}\n\n${getVersionFixHint(version)}`)
+  }
 }

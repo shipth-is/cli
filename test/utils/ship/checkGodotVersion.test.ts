@@ -3,11 +3,11 @@ import {fileURLToPath} from 'node:url'
 
 import {expect} from 'chai'
 
-import {checkGodotVersion} from '@cli/utils/ship/godotVersion.js'
+import {checkGodotVersion} from '@cli/utils/ship/checkGodotVersion.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-describe('checkGodotVersion (ship/godotVersion)', () => {
+describe('checkGodotVersion (ship/checkGodotVersion)', () => {
   const originalCwd = process.cwd()
   let warnings: string[] = []
 
