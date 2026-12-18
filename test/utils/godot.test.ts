@@ -199,12 +199,12 @@ describe('detectGodotVersion', () => {
 
   it('returns 3.6 for a Godot 3.x project without config/features', () => {
     process.chdir(path.resolve(__dirname, '../fixtures/godot/v3_5'))
-    expect(detectGodotVersion()).to.equal('3.6')
+    expect(detectGodotVersion()).to.deep.equal({isGuess: false, version: '3.6'})
   })
 
   it('returns 4.2 for a Godot 4.2 project with config/features', () => {
     process.chdir(path.resolve(__dirname, '../fixtures/godot/v4_2'))
-    expect(detectGodotVersion()).to.equal('4.2')
+    expect(detectGodotVersion()).to.deep.equal({isGuess: false, version: '4.2'})
   })
 
   it('returns null when there is no project.godot', () => {

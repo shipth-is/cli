@@ -207,9 +207,9 @@ export function getGodotVersion(): string {
 }
 
 /** Detects the Godot version from project.godot. Returns null when we can't tell. */
-export function detectGodotVersion(): null | string {
+export function detectGodotVersion(): DetectedGodotVersion | null {
   try {
-    return getGodotVersion()
+    return readGodotVersion()
   } catch {
     return null
   }

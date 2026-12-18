@@ -6,10 +6,10 @@ import {getProject, startJobsFromUpload} from '@cli/api/index.js'
 import {WIZARD_COMMANDS} from '@cli/constants/commands.js'
 import type {Job, Platform, ShipGameFlags, UploadDetails} from '@cli/types'
 import {getArchivedGameError} from '@cli/utils/errors.js'
-import {detectGodotVersion, getGodotVersionDrift} from '@cli/utils/godot.js'
 import {getCWDGitInfo, getFileHash, getShortUUID} from '@cli/utils/index.js'
 
 import {getFilesToShip} from './glob.js'
+import {checkGodotVersion} from './godotVersion.js'
 import {MULTIPART_MIN_SIZE, multipartUpload} from './multipartUpload.js'
 import {checkStoreKeys} from './storeKey.js'
 import type {ShipOptions} from './types.js'
@@ -21,26 +21,6 @@ const ERR_NOT_CONFIGURED =
   'This game has no Android or iOS configuration.\n' +
   'Set up a platform with:\n\n' +
   WIZARD_COMMANDS.map((command) => `  ${command}`).join('\n')
-
-const getVersionMismatch = (detected: string, configured: string) =>
-  `Your project.godot targets Godot ${detected}, but this game builds with Godot ${configured}.`
-
-// The commands go on their own lines so they stand out - this.error() and console.warn
-// both preserve newlines.
-const getVersionFixHint = (detected: string) =>
-  `To build with Godot ${detected}, update the game:\n\n` +
-  `  shipthis game details --gameEngineVersion ${detected} --force\n\n` +
-  `Or ship once without changing the game:\n\n` +
-  `  shipthis game ship --gameEngineVersion ${detected}`
-
-const getMajorDriftError = (detected: string, configured: string) =>
-  `${getVersionMismatch(detected, configured)}\n` +
-  `Building a Godot ${detected} project with Godot ${configured} does not produce a working game, ` +
-  `so this ship has been stopped before building.\n\n` +
-  getVersionFixHint(detected)
-
-const getMinorDriftWarning = (detected: string, configured: string) =>
-  `${getVersionMismatch(detected, configured)}\n\n` + getVersionFixHint(detected)
 
 const getTooLargeForSingleUploadError = (size: number) =>
   `This zip is ${(size / 1000 / 1000 / 1000).toFixed(1)}GB. ` +
@@ -83,15 +63,7 @@ export async function ship({command, log, warnLog, shipFlags}: ShipOptions): Pro
     warnLog(`Shipping game ${getShortUUID(project.id)} (--gameId), not ${getShortUUID(configGameId)} (shipthis.json).`)
   }
 
-  // gameEngineVersion is detected once at create time and drifts when the project is
-  // upgraded. A major drift does not build correctly, so stop before we publish one.
-  if (!finalFlags.gameEngineVersion) {
-    const detected = detectGodotVersion()
-    const configured = project.details?.gameEngineVersion
-    const drift = detected && configured ? getGodotVersionDrift(detected, configured) : null
-    if (drift === 'major') throw new Error(getMajorDriftError(detected!, configured!))
-    if (drift === 'minor') warnLog(getMinorDriftWarning(detected!, configured!))
-  }
+  if (!finalFlags.gameEngineVersion) checkGodotVersion(project.details?.gameEngineVersion, warnLog)
 
   const projectUsesDemoCredentials = Boolean(project.details?.useDemoCredentials)
   const isUsingDemoCredentials = useDemoCredentials ?? projectUsesDemoCredentials ?? false
