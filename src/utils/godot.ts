@@ -204,8 +204,8 @@ export function readGodotVersion(versions: string[] = SUPPORTED_GODOT_VERSIONS):
 
 // Shown when a game is created with a version that we guessed
 export const getGuessedVersionWarning = (version: string) =>
-  `Couldn't find the Godot version in project.godot, using ${version}.\n` +
-  `If your Godot editor is a different version, update the game after it is created:\n\n` +
+  `Could not find the Godot version in project.godot. Using Godot ${version}.\n` +
+  `If you use a different version of Godot, run this command after the game is created:\n\n` +
   `  shipthis game details --gameEngineVersion <version> --force\n\n` +
   `See https://shipth.is/docs/guides/godot-versioning`
 

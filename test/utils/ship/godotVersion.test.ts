@@ -33,7 +33,7 @@ describe('checkGodotVersion (ship/godotVersion)', () => {
 
   it('stops a Godot 4 project set to 3.6 when the project does not say which', () => {
     expect(() => check('v4_no_features', '3.6'))
-      .to.throw('This is a Godot 4 project, but this game builds with Godot 3.6.')
+      .to.throw('This is a Godot 4 project, but this game is set to build with Godot 3.6.')
       .with.property('message')
       .that.matches(/shipthis game details --gameEngineVersion 4\.\d+ --force/)
       .and.not.contains('targets')

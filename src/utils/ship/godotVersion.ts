@@ -14,7 +14,7 @@ const getVersionFixHint = (detected: string) =>
 const getMajorDriftError = (detected: string, configured: string) =>
   `${getVersionMismatch(detected, configured)}\n` +
   `Building a Godot ${detected} project with Godot ${configured} does not produce a working game, ` +
-  `so this ship has been stopped before building.\n\n` +
+  `so the build was not started.\n\n` +
   getVersionFixHint(detected)
 
 const getMinorDriftWarning = (detected: string, configured: string) =>
@@ -22,11 +22,11 @@ const getMinorDriftWarning = (detected: string, configured: string) =>
 
 // We only know that it is a Godot 4 project, so do not say that it targets the version we guessed
 const getGuessedMajorDriftError = (guessed: string, configured: string) =>
-  `This is a Godot ${guessed.split('.')[0]} project, but this game builds with Godot ${configured}.\n` +
-  `Godot ${configured} can't open it, so this ship has been stopped before building.\n\n` +
-  `We couldn't find the exact version in project.godot. If your Godot editor is not ${guessed}, ` +
-  `use its version in the command instead.\n\n` +
-  getVersionFixHint(guessed)
+  `This is a Godot ${guessed.split('.')[0]} project, but this game is set to build with Godot ${configured}.\n` +
+  `Godot ${configured} cannot open a Godot ${guessed.split('.')[0]} project, so the build was not started.\n\n` +
+  `${getVersionFixHint(guessed)}\n\n` +
+  `Could not find the exact version in project.godot. ` +
+  `If you use a different version of Godot, replace ${guessed} with your version.`
 
 /**
  * gameEngineVersion is detected once at create time and drifts when the project is upgraded.
