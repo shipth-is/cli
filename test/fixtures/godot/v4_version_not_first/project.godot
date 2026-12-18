@@ -1,0 +1,6 @@
+config_version=5
+
+[application]
+
+config/name="Version is not first"
+config/features=PackedStringArray("C#", "4.5", "Mobile")

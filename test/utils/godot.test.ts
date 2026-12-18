@@ -7,12 +7,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 import {parseEntitlementsAdditional} from '../../src/apple/entitlements.js'
 import {CapabilityType} from '../../src/apple/expo.js'
+import {SUPPORTED_GODOT_VERSIONS} from '../../src/constants/godot.js'
 import {Platform} from '../../src/types/index.js'
 import {
   detectGodotVersion,
   getGodotProjectCapabilities,
   getGodotVersion,
   getGodotVersionDrift,
+  readGodotVersion,
 } from '../../src/utils/godot.js'
 
 describe('getGodotProjectCapabilities', () => {
@@ -143,6 +145,48 @@ describe('getGodotVersion', () => {
     process.chdir(projectDir)
     const version = getGodotVersion()
     expect(version).to.equal('4.2')
+  })
+})
+
+describe('readGodotVersion', () => {
+  const originalCwd = process.cwd()
+  const versions = ['3.6', '4.9', '4.10', '4.8']
+
+  const read = (fixture: string, list?: string[]) => {
+    process.chdir(path.resolve(__dirname, '../fixtures/godot', fixture))
+    return readGodotVersion(list)
+  }
+
+  afterEach(() => {
+    process.chdir(originalCwd)
+  })
+
+  it('reads the version from config/features', () => {
+    expect(read('v4_2')).to.deep.equal({isGuess: false, version: '4.2'})
+  })
+
+  it('finds the version when it is not the first feature', () => {
+    expect(read('v4_version_not_first')).to.deep.equal({isGuess: false, version: '4.5'})
+  })
+
+  for (const fixture of ['v4_no_features', 'v4_empty_features', 'v4_features_no_version']) {
+    it(`guesses the latest supported Godot 4 for ${fixture}`, () => {
+      expect(read(fixture, versions)).to.deep.equal({isGuess: true, version: '4.10'})
+    })
+  }
+
+  it('uses the built-in list when it is given none, or one with no Godot 4', () => {
+    const latest = SUPPORTED_GODOT_VERSIONS.at(-1)
+    expect(read('v4_no_features')).to.deep.equal({isGuess: true, version: latest})
+    expect(read('v4_no_features', ['3.6'])).to.deep.equal({isGuess: true, version: latest})
+  })
+
+  it('keeps 3.6 for a Godot 3 project', () => {
+    expect(read('v3_5')).to.deep.equal({isGuess: false, version: '3.6'})
+  })
+
+  it('keeps 3.6 when there is no config_version', () => {
+    expect(read('no_config_version')).to.deep.equal({isGuess: false, version: '3.6'})
   })
 })
 
