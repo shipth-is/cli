@@ -4,7 +4,7 @@ import {createProject, getSupportedGodotVersions} from '@cli/api/index.js'
 import {BaseAuthenticatedCommand} from '@cli/baseCommands/index.js'
 import {DEFAULT_PLATFORM_GLOBS, DetailsFlags} from '@cli/constants/index.js'
 import {GameEngine, ProjectDetails} from '@cli/types'
-import {getGodotProjectName, getGodotVersion, isCWDGodotGame} from '@cli/utils/godot.js'
+import {getGodotProjectName, getGuessedVersionWarning, isCWDGodotGame, readGodotVersion} from '@cli/utils/godot.js'
 import {DetailsValues, getInput, isSupportedGodotVersion, validateDetailsValues} from '@cli/utils/index.js'
 
 export default class GameCreate extends BaseAuthenticatedCommand<typeof GameCreate> {
@@ -54,8 +54,10 @@ export default class GameCreate extends BaseAuthenticatedCommand<typeof GameCrea
     // A version the user typed is already checked above. A version we read from project.godot
     // only warns - an older CLI can have a list that the build server has moved past, and a
     // hard stop there would block a build the server can do.
-    const detectedVersion = getGodotVersion()
+    const {isGuess, version: detectedVersion} = readGodotVersion(godotVersions)
     const gameEngineVersion = details.gameEngineVersion || detectedVersion
+
+    if (!quiet && !details.gameEngineVersion && isGuess) this.warn(getGuessedVersionWarning(detectedVersion))
 
     // --quiet promises no output except interactions and errors, and this is neither.
     if (!quiet && !details.gameEngineVersion && !isSupportedGodotVersion(detectedVersion, godotVersions)) {

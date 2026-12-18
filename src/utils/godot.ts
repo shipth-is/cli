@@ -202,6 +202,13 @@ export function readGodotVersion(versions: string[] = SUPPORTED_GODOT_VERSIONS):
   return {isGuess: false, version: '3.6'}
 }
 
+// Shown when a game is created with a version that we guessed
+export const getGuessedVersionWarning = (version: string) =>
+  `Couldn't find the Godot version in project.godot, using ${version}.\n` +
+  `If your Godot editor is a different version, update the game after it is created:\n\n` +
+  `  shipthis game details --gameEngineVersion <version> --force\n\n` +
+  `See https://shipth.is/docs/guides/godot-versioning`
+
 export function getGodotVersion(): string {
   return readGodotVersion().version
 }

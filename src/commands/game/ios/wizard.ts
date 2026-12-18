@@ -1,12 +1,12 @@
 import {Flags} from '@oclif/core'
 import chalk from 'chalk'
 
-import {getProject, getProjectCredentials, getUserCredentials} from '@cli/api/index.js'
+import {getProject, getProjectCredentials, getSupportedGodotVersions, getUserCredentials} from '@cli/api/index.js'
 import {BaseAuthenticatedCommand} from '@cli/baseCommands/index.js'
 import {getRenderedMarkdown} from '@cli/components/index.js'
 import {WEB_URL} from '@cli/constants/config.js'
 import {CredentialsType, Platform} from '@cli/types'
-import {isCWDGodotGame} from '@cli/utils/godot.js'
+import {getGuessedVersionWarning, isCWDGodotGame, readGodotVersion} from '@cli/utils/godot.js'
 
 interface Step {
   args: string[]
@@ -136,6 +136,8 @@ export default class GameIosWizard extends BaseAuthenticatedCommand<typeof GameI
 
       const args = [...step.args, ...(isStepForced(command) ? ['--force'] : [])]
       logRun(command, args)
+      // The wizard runs create with --quiet, which hides the warning there
+      if (command === 'game:create') await this.warnIfVersionGuessed()
       await this.config.runCommand(command, args)
     }
 
@@ -148,5 +150,10 @@ export default class GameIosWizard extends BaseAuthenticatedCommand<typeof GameI
     })
 
     this.log(`\n${successMessage}\n`)
+  }
+
+  private async warnIfVersionGuessed(): Promise<void> {
+    const {isGuess, version} = readGodotVersion(await getSupportedGodotVersions())
+    if (isGuess) this.warn(getGuessedVersionWarning(version))
   }
 }
