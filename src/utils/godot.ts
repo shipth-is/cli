@@ -16,6 +16,7 @@ import {
 
 import {ENTITLEMENT_KEY_TO_CAPABILITY, parseEntitlementsAdditional} from '@cli/apple/entitlements.js'
 import {CapabilityType} from '@cli/apple/expo.js'
+import {SUPPORTED_GODOT_VERSIONS} from '@cli/constants/godot.js'
 import {Platform} from '@cli/types'
 
 // Check if the current working directory is a Godot game
@@ -167,21 +168,55 @@ export async function getGodotAndroidPackageName(): Promise<null | string> {
   }
 }
 
-// TODO: is there a more reliable way to get the Godot version?
-export function getGodotVersion(): string {
+export interface DetectedGodotVersion {
+  /** True for a Godot 4 project that does not say which 4.x it uses */
+  isGuess: boolean
+  version: string
+}
+
+// config_version is the format of project.godot. Every Godot 4 release uses 5, Godot 3 uses 4 or lower.
+const GODOT_4_CONFIG_VERSION = 5
+
+function getLatestGodot4Version(versions: string[]): string {
+  const minors = (list: string[]) =>
+    list.filter((version) => /^4\.\d+$/.test(version)).map((version) => Number(version.split('.')[1]))
+  const found = minors(versions)
+  return `4.${Math.max(...(found.length > 0 ? found : minors(SUPPORTED_GODOT_VERSIONS)))}`
+}
+
+/**
+ * Reads the Godot version from project.godot. config/features holds it, but the line can be
+ * missing from a Godot 4 project, for example one that the editor never saved. We then use
+ * the latest 4.x in the list and say that it is a guess.
+ */
+export function readGodotVersion(versions: string[] = SUPPORTED_GODOT_VERSIONS): DetectedGodotVersion {
   const projectGodotConfig = getGodotProjectConfig()
-  const features = projectGodotConfig.get_value('application', 'config/features', []) as string[]
-  if (!features || features.length === 0) {
-    return '3.6'
-  }
-  const [version] = features
-  return version as string
+  const features = projectGodotConfig.get_value('application', 'config/features', [])
+  // The other entries are names, such as "Mobile" or "C#"
+  const version = Array.isArray(features) ? features.find((feature) => /^\d+\.\d+/.test(`${feature}`)) : undefined
+  if (version) return {isGuess: false, version: `${version}`}
+
+  const configVersion = Number(projectGodotConfig.get_value('', 'config_version', 0))
+  if (configVersion >= GODOT_4_CONFIG_VERSION) return {isGuess: true, version: getLatestGodot4Version(versions)}
+  // Godot 3 never writes config/features
+  return {isGuess: false, version: '3.6'}
+}
+
+// Shown when a game is created with a version that we guessed
+export const getGuessedVersionWarning = (version: string) =>
+  `Could not find the Godot version in project.godot. Using Godot ${version}.\n` +
+  `If you use a different version of Godot, run this command after the game is created:\n\n` +
+  `  shipthis game details --gameEngineVersion <version> --force\n\n` +
+  `See https://shipth.is/docs/guides/godot-versioning`
+
+export function getGodotVersion(): string {
+  return readGodotVersion().version
 }
 
 /** Detects the Godot version from project.godot. Returns null when we can't tell. */
-export function detectGodotVersion(): null | string {
+export function detectGodotVersion(): DetectedGodotVersion | null {
   try {
-    return getGodotVersion()
+    return readGodotVersion()
   } catch {
     return null
   }

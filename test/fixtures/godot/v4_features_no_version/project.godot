@@ -1,0 +1,6 @@
+config_version=5
+
+[application]
+
+config/name="Features with no version"
+config/features=PackedStringArray("Mobile")
