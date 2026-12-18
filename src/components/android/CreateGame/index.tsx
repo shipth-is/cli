@@ -2,12 +2,12 @@ import {Box} from 'ink'
 import Spinner from 'ink-spinner'
 import {useContext, useEffect, useState} from 'react'
 
-import {createProject, getProject, updateProject} from '@cli/api/index.js'
+import {createProject, getProject, getSupportedGodotVersions, updateProject} from '@cli/api/index.js'
 import {CommandContext, GameContext} from '@cli/components/context/index.js'
 import {StepProps} from '@cli/components/index.js'
 import {DEFAULT_PLATFORM_GLOBS} from '@cli/constants/config.js'
 import {EditableProject, GameEngine, Project} from '@cli/types/api.js'
-import {getGodotVersion} from '@cli/utils/godot.js'
+import {type DetectedGodotVersion, getGuessedVersionWarning, readGodotVersion} from '@cli/utils/godot.js'
 
 import {GameInfoForm} from './GameInfoForm.js'
 
@@ -30,6 +30,8 @@ export const CreateGame = (props: StepProps): JSX.Element => {
   const [isLoading, setIsLoading] = useState(true)
   const [gameInfo, setGameInfo] = useState<EditableProject | null>(null)
   const [showForm, setShowForm] = useState(false)
+  // Only set for a new game
+  const [godotVersion, setGodotVersion] = useState<DetectedGodotVersion | null>(null)
   const {command} = useContext(CommandContext)
   const {game, setGameId} = useContext(GameContext)
 
@@ -38,11 +40,12 @@ export const CreateGame = (props: StepProps): JSX.Element => {
     if (!command) throw new Error('No command')
     const flags = command.getDetailsFlagsValues()
     const config = command.getProjectConfigSafe()
-    setShowForm(true)
-    setIsLoading(false)
     const project = config.project?.id ? await getProject(config.project?.id) : undefined
+    if (!project) setGodotVersion(readGodotVersion(await getSupportedGodotVersions()))
     const info = getGameInfo(flags, project)
     setGameInfo(info)
+    setShowForm(true)
+    setIsLoading(false)
   }
 
   useEffect(() => {
@@ -74,7 +77,7 @@ export const CreateGame = (props: StepProps): JSX.Element => {
       const projectDetails = {
         ...details,
         gameEngine: GameEngine.GODOT,
-        gameEngineVersion: getGodotVersion(),
+        gameEngineVersion: (godotVersion ?? readGodotVersion()).version,
       }
       const project = await createProject({details: projectDetails, name})
       await command.setProjectConfig({
@@ -93,7 +96,13 @@ export const CreateGame = (props: StepProps): JSX.Element => {
   return (
     <Box borderStyle="single" flexDirection="column" gap={1} margin={1}>
       {isLoading && <Spinner />}
-      {showForm && gameInfo && <GameInfoForm gameInfo={gameInfo} onSubmit={handleSubmitForm} />}
+      {showForm && gameInfo && (
+        <GameInfoForm
+          gameInfo={gameInfo}
+          onSubmit={handleSubmitForm}
+          warning={godotVersion?.isGuess ? getGuessedVersionWarning(godotVersion.version) : undefined}
+        />
+      )}
     </Box>
   )
 }

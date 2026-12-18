@@ -8,9 +8,10 @@ import {EditableProject} from '@cli/types/api.js'
 interface Props {
   gameInfo: EditableProject
   onSubmit: (gameInfo: EditableProject) => void
+  warning?: string
 }
 
-export const GameInfoForm = ({gameInfo, onSubmit}: Props): JSX.Element => {
+export const GameInfoForm = ({gameInfo, onSubmit, warning}: Props): JSX.Element => {
   const [activeInput, setActiveInput] = useState('name')
   const [error, setError] = useState<null | string>(null)
 
@@ -50,6 +51,7 @@ export const GameInfoForm = ({gameInfo, onSubmit}: Props): JSX.Element => {
   return (
     <>
       <Text bold>Please confirm the following information about your game</Text>
+      {warning && <Alert variant="warning">{warning}</Alert>}
       {error && <Alert variant="error">{error}</Alert>}
       <Box flexDirection="column" marginLeft={1}>
         <FormTextInput
