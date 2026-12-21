@@ -188,6 +188,9 @@ describe('getFinalRuleset (ship/glob)', () => {
         'android/build/build.gradle',
         'android/build/dataLib/build.gradle',
         'addons/tool/build/output.txt',
+        'data_tables/items.json',
+        'game_data/items.json',
+        'levels/data_enemies/items.json',
         'project.godot',
       ]
       for (const file of files) {
@@ -210,6 +213,9 @@ describe('getFinalRuleset (ship/glob)', () => {
         'addons/tool/build/output.txt',
         'android/build/build.gradle',
         'android/build/dataLib/build.gradle',
+        'data_tables/items.json',
+        'game_data/items.json',
+        'levels/data_enemies/items.json',
         'project.godot',
       ])
     })

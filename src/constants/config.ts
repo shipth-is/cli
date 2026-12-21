@@ -69,7 +69,9 @@ export const DEFAULT_EXCLUDE_GLOBS = [
   'export_credentials.cfg',
   '**/*.translation',
   '.mono/**',
-  'data_*/**',
+  // Do not exclude `data_*/**`: user-created folders like `data_tables/` share
+  // that prefix. Generated C# export folders are specific to the project name
+  // and platform, so a generic glob would hide user files.
   'mono_crash.*.json',
   '**/*.apk',
   '**/*.aab',
