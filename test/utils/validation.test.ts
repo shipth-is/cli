@@ -51,12 +51,12 @@ describe('isSupportedGodotVersion (against the fixtures)', () => {
     process.chdir(originalCwd)
   })
 
-  for (const fixture of ['v3_5', 'v4_2']) {
+  for (const fixture of ['v3_5', 'v4_2', 'v4_no_features']) {
     it(`accepts the version detected in ${fixture}`, () => {
       process.chdir(path.resolve(__dirname, '../fixtures/godot', fixture))
-      const detected = detectGodotVersion()
-      expect(detected).to.be.a('string')
-      expect(isSupportedGodotVersion(detected as string), `${detected}`).to.equal(true)
+      const version = detectGodotVersion()?.version
+      expect(version).to.be.a('string')
+      expect(isSupportedGodotVersion(version as string), `${version}`).to.equal(true)
     })
   }
 })
