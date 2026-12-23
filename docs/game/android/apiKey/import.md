@@ -11,7 +11,7 @@ USAGE
   $ shipthis game android apiKey import FILE [-f] [-g <value>]
 
 ARGUMENTS
-  FILE  Name of the ZIP file to import (must be in the same format as the export)
+  FILE  Path to the JSON key file, or a ZIP containing privateKey.json at the top level
 
 FLAGS
   -f, --force
@@ -22,4 +22,6 @@ DESCRIPTION
 
 EXAMPLES
   $ shipthis game android apiKey import apiKey.zip
+
+  $ shipthis game android apiKey import my-project-123456.json
 ```

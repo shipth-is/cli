@@ -46,6 +46,7 @@
     "tsc-alias": "^1.8.10",
     "uuid": "^14.0.0",
     "xcode": "^3.0.2-nightly.20251120002524064.sha.c491d3a2",
+    "yauzl": "^3.4.0",
     "yazl": "^2.5.1"
   },
   "devDependencies": {
@@ -64,6 +65,7 @@
     "@types/react": "^18.3.5",
     "@types/readline-sync": "^1.4.8",
     "@types/tough-cookie": "^4.0.5",
+    "@types/yauzl": "^3.4.0",
     "@types/yazl": "^2.4.5",
     "@typescript-eslint/eslint-plugin": "^8",
     "@typescript-eslint/parser": "^8",
