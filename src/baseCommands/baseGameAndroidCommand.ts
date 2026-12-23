@@ -2,6 +2,7 @@ import {Command} from '@oclif/core'
 
 import {getGoogleStatus} from '@cli/api/index.js'
 import {generatePackageName, getGodotAndroidPackageName, getInput} from '@cli/utils/index.js'
+import {validateDetailsValues} from '@cli/utils/validation.js'
 
 import {BaseGameCommand} from './baseGameCommand.js'
 
@@ -42,8 +43,19 @@ export abstract class BaseGameAndroidCommand<T extends typeof Command> extends B
     const godotPackageName = await getGodotAndroidPackageName()
     const suggested = game.details?.iosBundleId || godotPackageName || generated || 'com.example.game'
     const question = `Please enter the Android Package Name, or press enter to use ${suggested}: `
-    const entered = await getInput(question)
-    return entered || suggested
+
+    for (;;) {
+      const entered = await this.askForAndroidPackageName(question)
+      const packageName = (entered || suggested).trim()
+      const error = validateDetailsValues({androidPackageName: packageName})
+      if (!error) return packageName
+      this.log(error.message)
+    }
+  }
+
+  // Separated so tests can answer prompts without a terminal
+  protected async askForAndroidPackageName(question: string): Promise<string> {
+    return getInput(question)
   }
 
   public async init(): Promise<void> {
