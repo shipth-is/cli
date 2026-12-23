@@ -6,7 +6,9 @@ import {fileURLToPath} from 'node:url'
 
 import readlineSync from 'readline-sync'
 
-import {JobStage, JobStatus, LogLevel, Platform, ScalarDict} from '@cli/types'
+import {JobStage, JobStatus, LogLevel, Platform, Project, ScalarDict} from '@cli/types'
+
+import {getGodotAndroidPackageName, getGodotAppleBundleIdentifier} from './godot.js'
 
 export * from './dates.js'
 export * from './dictionary.js'
@@ -198,6 +200,29 @@ export function generatePackageName(gameName: string): null | string {
   }
 
   return prefix + normalizedGameName
+}
+
+// Suggests the Android package name for a game. The Godot project in the current folder
+// is only a valid source when that folder belongs to the same game - with --gameId for
+// another game it would suggest that game's package name.
+export async function getSuggestedAndroidPackageName(
+  game: Pick<Project, 'details' | 'name'>,
+  useLocalGodotProject: boolean,
+): Promise<string> {
+  const generated = generatePackageName(game.name)
+  const godotPackageName = useLocalGodotProject ? await getGodotAndroidPackageName() : null
+  return game.details?.iosBundleId || godotPackageName || generated || 'com.example.game'
+}
+
+// Suggests the iOS bundle ID for a game, with the same rule as the Android suggestion:
+// the Godot project in this folder is only used when it belongs to the same game.
+export async function getSuggestedIosBundleId(
+  game: Pick<Project, 'details' | 'name'>,
+  useLocalGodotProject: boolean,
+): Promise<string> {
+  const generated = generatePackageName(game.name)
+  const godotBundleId = useLocalGodotProject ? await getGodotAppleBundleIdentifier() : null
+  return game.details?.iosBundleId || godotBundleId || generated || 'com.example.game'
 }
 
 // __dirname and import.meta.dirname are not things :(

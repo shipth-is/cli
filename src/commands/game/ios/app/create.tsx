@@ -4,7 +4,7 @@ import {render} from 'ink'
 import {App as AppleApp, BundleId as AppleBundleId} from '@cli/apple/expo.js'
 import {BaseGameCommand} from '@cli/baseCommands/index.js'
 import {Command, RunWithSpinner} from '@cli/components/index.js'
-import {generatePackageName, getGodotAppleBundleIdentifier, getInput} from '@cli/utils/index.js'
+import {getInput, getSuggestedIosBundleId} from '@cli/utils/index.js'
 
 export default class GameIosAppCreate extends BaseGameCommand<typeof GameIosAppCreate> {
   static override args = {}
@@ -39,10 +39,7 @@ export default class GameIosAppCreate extends BaseGameCommand<typeof GameIosAppC
 
     const getBundleIdentifier = async (): Promise<string> => {
       if (bundleId) return bundleId
-      const generatedBundleId = generatePackageName(game.name)
-      const godotBundleId = await getGodotAppleBundleIdentifier()
-      const suggestedBundleId =
-        game.details?.iosBundleId || godotBundleId || generatedBundleId || 'com.example.game'
+      const suggestedBundleId = await getSuggestedIosBundleId(game, this.isLocalProject(game.id))
       const question = `Please enter the BundleId in the Apple Developer Portal, or press enter to use ${suggestedBundleId}: `
       const enteredBundleId = await getInput(question)
       return enteredBundleId || suggestedBundleId

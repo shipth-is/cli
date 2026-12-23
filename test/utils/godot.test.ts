@@ -11,11 +11,14 @@ import {SUPPORTED_GODOT_VERSIONS} from '../../src/constants/godot.js'
 import {Platform} from '../../src/types/index.js'
 import {
   detectGodotVersion,
+  getGodotAndroidPackageName,
+  getGodotAppleBundleIdentifier,
   getGodotProjectCapabilities,
   getGodotVersion,
   getGodotVersionDrift,
   readGodotVersion,
 } from '../../src/utils/godot.js'
+import {getSuggestedAndroidPackageName, getSuggestedIosBundleId} from '../../src/utils/index.js'
 
 describe('getGodotProjectCapabilities', () => {
   it('returns PUSH_NOTIFICATIONS when entitlements/push_notifications is Production', async () => {
@@ -291,5 +294,67 @@ describe('parseEntitlementsAdditional', () => {
     const raw =
       '<key>com.example.unknown</key><true/><key>com.apple.developer.homekit</key><true/>'
     expect(parseEntitlementsAdditional(raw)).to.deep.equal([CapabilityType.HOME_KIT])
+  })
+})
+
+describe('Godot package name and bundle ID suggestions', () => {
+  const originalCwd = process.cwd()
+  const exportFixture = path.resolve(__dirname, '../fixtures/godot/v4_2_export')
+  const emptyFixture = path.resolve(__dirname, '../fixtures')
+  const game = {name: 'Dodge the Creeps', details: {}}
+
+  afterEach(() => {
+    process.chdir(originalCwd)
+  })
+
+  it('reads the package name and bundle ID from the Godot project in this folder', async () => {
+    process.chdir(exportFixture)
+    expect(await getGodotAndroidPackageName()).to.equal('com.example.fromgodot')
+    expect(await getGodotAppleBundleIdentifier()).to.equal('com.example.iosgodot')
+  })
+
+  it('returns null without logging anything when there is no project.godot', async () => {
+    process.chdir(emptyFixture)
+    const output: unknown[] = []
+    const originalLog = console.log
+    const originalWarn = console.warn
+    const originalError = console.error
+    console.log = (...args: unknown[]) => output.push(args)
+    console.warn = (...args: unknown[]) => output.push(args)
+    console.error = (...args: unknown[]) => output.push(args)
+    try {
+      expect(await getGodotAndroidPackageName()).to.equal(null)
+      expect(await getGodotAppleBundleIdentifier()).to.equal(null)
+    } finally {
+      console.log = originalLog
+      console.warn = originalWarn
+      console.error = originalError
+    }
+    expect(output).to.deep.equal([])
+  })
+
+  it('suggests from the local Godot project when the folder is the same game', async () => {
+    process.chdir(exportFixture)
+    expect(await getSuggestedAndroidPackageName(game, true)).to.equal('com.example.fromgodot')
+    expect(await getSuggestedIosBundleId(game, true)).to.equal('com.example.iosgodot')
+  })
+
+  it('ignores the local Godot project when --gameId is another game', async () => {
+    process.chdir(exportFixture)
+    expect(await getSuggestedAndroidPackageName(game, false)).to.equal('com.dodge.the.creeps')
+    expect(await getSuggestedIosBundleId(game, false)).to.equal('com.dodge.the.creeps')
+  })
+
+  it('suggests a generated name in an empty folder without a project.godot', async () => {
+    process.chdir(emptyFixture)
+    expect(await getSuggestedAndroidPackageName(game, true)).to.equal('com.dodge.the.creeps')
+    expect(await getSuggestedIosBundleId(game, true)).to.equal('com.dodge.the.creeps')
+  })
+
+  it('prefers the bundle ID already set on the game', async () => {
+    process.chdir(exportFixture)
+    const existing = {name: 'Dodge the Creeps', details: {iosBundleId: 'com.existing.game'}}
+    expect(await getSuggestedAndroidPackageName(existing, true)).to.equal('com.existing.game')
+    expect(await getSuggestedIosBundleId(existing, true)).to.equal('com.existing.game')
   })
 })

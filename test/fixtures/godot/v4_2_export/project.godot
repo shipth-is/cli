@@ -1,0 +1,8 @@
+; Engine configuration file.
+
+config_version=5
+
+[application]
+
+config/name="Dodge the Creeps"
+config/features=PackedStringArray("4.2")
