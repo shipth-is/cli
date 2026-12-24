@@ -1,7 +1,7 @@
 import {Command} from '@oclif/core'
 
 import {getGoogleStatus} from '@cli/api/index.js'
-import {generatePackageName, getGodotAndroidPackageName, getInput} from '@cli/utils/index.js'
+import {getInput, getSuggestedAndroidPackageName} from '@cli/utils/index.js'
 import {validateDetailsValues} from '@cli/utils/validation.js'
 
 import {BaseGameCommand} from './baseGameCommand.js'
@@ -39,10 +39,9 @@ export abstract class BaseGameAndroidCommand<T extends typeof Command> extends B
   // Prompts the user for the Android package name
   protected async getAndroidPackageName(gameId: string): Promise<string> {
     const game = await this.getGame()
-    const generated = generatePackageName(game.name)
-    const godotPackageName = await getGodotAndroidPackageName()
-    const suggested = game.details?.iosBundleId || godotPackageName || generated || 'com.example.game'
+    const suggested = await getSuggestedAndroidPackageName(game, this.isLocalProject(game.id))
     const question = `Please enter the Android Package Name, or press enter to use ${suggested}: `
+    this.log("You can't change the package name after you publish to Google Play.")
 
     for (;;) {
       const entered = await this.askForAndroidPackageName(question)

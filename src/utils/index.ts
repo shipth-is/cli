@@ -6,7 +6,11 @@ import {fileURLToPath} from 'node:url'
 
 import readlineSync from 'readline-sync'
 
-import {JobStage, JobStatus, LogLevel, Platform, ScalarDict} from '@cli/types'
+import {JobStage, JobStatus, LogLevel, Platform, Project, ScalarDict} from '@cli/types'
+
+import {getGodotAndroidPackageName, getGodotAppleBundleIdentifier} from './godot.js'
+import {getShortUUID} from './uuid.js'
+import {isUsableAndroidPackageName} from './validation.js'
 
 export * from './dates.js'
 export * from './dictionary.js'
@@ -207,6 +211,34 @@ export function generatePackageName(gameName: string): null | string {
   }
 
   return `com.${segments.join('.')}`
+}
+
+// Suggests the Android package name for a game. An iOS bundle ID or Godot package name is
+// only suggested when Android accepts it - Google Play rejects names under com.example. or
+// with hyphens. Otherwise the fallback uses the game's short ID, which is unique within the
+// account. The Godot project in the current folder is only a valid source when that folder
+// belongs to the same game - with --gameId for another game it would suggest that game's
+// package name.
+export async function getSuggestedAndroidPackageName(
+  game: Pick<Project, 'details' | 'id' | 'name'>,
+  useLocalGodotProject: boolean,
+): Promise<string> {
+  const godotPackageName = useLocalGodotProject ? await getGodotAndroidPackageName() : null
+  const iosBundleId = game.details?.iosBundleId
+  if (isUsableAndroidPackageName(iosBundleId)) return iosBundleId.trim()
+  if (isUsableAndroidPackageName(godotPackageName)) return godotPackageName.trim()
+  return `com.shipthis.game${getShortUUID(game.id)}`
+}
+
+// Suggests the iOS bundle ID for a game, with the same rule as the Android suggestion:
+// the Godot project in this folder is only used when it belongs to the same game.
+export async function getSuggestedIosBundleId(
+  game: Pick<Project, 'details' | 'name'>,
+  useLocalGodotProject: boolean,
+): Promise<string> {
+  const generated = generatePackageName(game.name)
+  const godotBundleId = useLocalGodotProject ? await getGodotAppleBundleIdentifier() : null
+  return game.details?.iosBundleId || godotBundleId || generated || 'com.example.game'
 }
 
 // __dirname and import.meta.dirname are not things :(
