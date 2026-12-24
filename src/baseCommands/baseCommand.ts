@@ -150,6 +150,12 @@ export abstract class BaseCommand<T extends typeof Command> extends Command {
     return fs.existsSync(configPath)
   }
 
+  // True when this folder's shipthis.json belongs to the given game. Commands run with
+  // --gameId for another game must not read or write this folder's project files.
+  public isLocalProject(gameId: string): boolean {
+    return this.getProjectConfigSafe().project?.id === gameId
+  }
+
   // Tests the apple cookies
   protected async hasValidAppleAuthState(): Promise<boolean> {
     try {

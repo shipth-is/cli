@@ -32,7 +32,11 @@ export abstract class BaseGameCommand<T extends typeof Command> extends BaseAuth
       ...update,
     }
     const updatedProject = await updateProject(project.id, projectUpdate)
-    await this.updateProjectConfig({project: updatedProject})
+    // This folder's shipthis.json belongs to the game it names. Only update it when it
+    // is this game; an empty folder has none, and another game's folder is not ours to edit.
+    if (this.isLocalProject(updatedProject.id)) {
+      await this.updateProjectConfig({project: updatedProject})
+    }
     return updatedProject
   }
 }

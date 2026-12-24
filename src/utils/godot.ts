@@ -149,23 +149,31 @@ export function getGodotProjectName(): null | string {
 }
 
 export async function getGodotAppleBundleIdentifier(): Promise<null | string> {
+  // Without a project.godot in this folder there is nothing to read - return quietly
+  // instead of printing an ENOENT stack trace in front of the prompt.
+  if (!isCWDGodotGame()) return null
   try {
     const preset = await getGodotExportPresets(Platform.IOS)
     return (preset.options?.['application/bundle_identifier'] as string) || null
   } catch (error) {
-    console.log(error)
+    console.warn(`Could not read the Godot iOS bundle ID: ${getErrorMessage(error)}`)
     return null
   }
 }
 
 export async function getGodotAndroidPackageName(): Promise<null | string> {
+  if (!isCWDGodotGame()) return null
   try {
     const preset = await getGodotExportPresets(Platform.ANDROID)
     return (preset.options?.['package/unique_name'] as string) || null
   } catch (error) {
-    console.log(error)
+    console.warn(`Could not read the Godot Android package name: ${getErrorMessage(error)}`)
     return null
   }
+}
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : `${error}`
 }
 
 export interface DetectedGodotVersion {
