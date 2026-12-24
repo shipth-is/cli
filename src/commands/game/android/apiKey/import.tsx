@@ -12,7 +12,7 @@ import {prepareAndroidApiKeyZip} from '@cli/utils/credentials/importZip.js'
 export default class GameAndroidApiKeyImport extends BaseGameAndroidCommand<typeof GameAndroidApiKeyImport> {
   static override args = {
     file: Args.string({
-      description: 'Path to the JSON key file, or a ZIP containing privateKey.json at the top level',
+      description: 'Path to the service account JSON key file, or a ZIP file to upload unchanged',
       required: true,
     }),
   }

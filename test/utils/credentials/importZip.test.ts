@@ -1,22 +1,17 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import zlib from 'node:zlib'
 
 import {expect} from 'chai'
-import {fromBufferPromise} from 'yauzl'
 import {ZipFile} from 'yazl'
 
 import {ANDROID_API_KEY_FILE_NAME, prepareAndroidApiKeyZip} from '@cli/utils/credentials/importZip.js'
 
 const KEY_JSON = JSON.stringify({private_key: 'secret-key', type: 'service_account'})
 
-async function writeTestZip(
-  filePath: string,
-  files: Record<string, string>,
-  directories: string[] = [],
-): Promise<void> {
+async function writeTestZip(filePath: string, files: Record<string, string>): Promise<void> {
   const zipFile = new ZipFile()
-  for (const directory of directories) zipFile.addEmptyDirectory(directory)
   for (const [name, contents] of Object.entries(files)) zipFile.addBuffer(Buffer.from(contents), name)
   await new Promise<void>((resolve, reject) => {
     const outputStream = fs.createWriteStream(filePath)
@@ -28,16 +23,24 @@ async function writeTestZip(
   })
 }
 
-async function readZip(filePath: string): Promise<Record<string, string>> {
-  const zipFile = await fromBufferPromise(await fs.promises.readFile(filePath))
+// Minimal single-disk ZIP reader for the archives yazl writes (no data descriptors).
+function readZip(filePath: string): Record<string, string> {
+  const buffer = fs.readFileSync(filePath)
   const entries: Record<string, string> = {}
-  for await (const entry of zipFile.eachEntry()) {
-    const stream = await zipFile.openReadStreamPromise(entry)
-    const chunks: Buffer[] = []
-    for await (const chunk of stream) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
-    entries[entry.fileName] = Buffer.concat(chunks).toString('utf8')
+  let offset = 0
+  while (offset + 30 <= buffer.length && buffer.readUInt32LE(offset) === 0x04034b50) {
+    const method = buffer.readUInt16LE(offset + 8)
+    const compressedSize = buffer.readUInt32LE(offset + 18)
+    const fileNameLength = buffer.readUInt16LE(offset + 26)
+    const extraLength = buffer.readUInt16LE(offset + 28)
+    const name = buffer.toString('utf8', offset + 30, offset + 30 + fileNameLength)
+    const dataStart = offset + 30 + fileNameLength + extraLength
+    const data = buffer.subarray(dataStart, dataStart + compressedSize)
+    if (method === 0) entries[name] = data.toString('utf8')
+    else if (method === 8) entries[name] = zlib.inflateRawSync(data).toString('utf8')
+    else throw new Error(`Unsupported ZIP compression method ${method}`)
+    offset = dataStart + compressedSize
   }
-  zipFile.close()
   return entries
 }
 
@@ -68,68 +71,64 @@ describe('prepareAndroidApiKeyZip', () => {
     const prepared = await prepareAndroidApiKeyZip(keyPath)
 
     expect(fs.existsSync(prepared.zipPath)).to.equal(true)
-    expect(await readZip(prepared.zipPath)).to.deep.equal({[ANDROID_API_KEY_FILE_NAME]: KEY_JSON})
+    expect(readZip(prepared.zipPath)).to.deep.equal({[ANDROID_API_KEY_FILE_NAME]: KEY_JSON})
+    if (process.platform !== 'win32') {
+      expect(fs.statSync(prepared.zipPath).mode & 0o777).to.equal(0o600)
+    }
     await prepared.cleanup()
     expect(fs.existsSync(prepared.zipPath)).to.equal(false)
   })
 
-  it('renames a single JSON file inside a ZIP to privateKey.json', async () => {
+  it('passes a ZIP file through unchanged', async () => {
     const keyPath = path.join(workDir, 'apiKey.zip')
-    await writeTestZip(keyPath, {'my-project-123456-abcdef.json': KEY_JSON})
+    await writeTestZip(keyPath, {
+      '.DS_Store': 'junk',
+      '__MACOSX/._privateKey.json': 'junk',
+      'folder/privateKey.json': KEY_JSON,
+    })
+    const before = fs.readFileSync(keyPath)
 
     const prepared = await prepareAndroidApiKeyZip(keyPath)
 
-    expect(await readZip(prepared.zipPath)).to.deep.equal({[ANDROID_API_KEY_FILE_NAME]: KEY_JSON})
+    expect(prepared.zipPath).to.equal(keyPath)
     await prepared.cleanup()
+    expect(fs.readFileSync(keyPath).equals(before)).to.equal(true)
   })
 
-  it('accepts a ZIP with a folder and macOS metadata, keeping only the key', async () => {
-    const keyPath = path.join(workDir, 'apiKey.zip')
-    await writeTestZip(
-      keyPath,
-      {
-        '.DS_Store': 'junk',
-        '__MACOSX/folder/._privateKey.json': 'junk',
-        'folder/privateKey.json': KEY_JSON,
-      },
-      ['folder/'],
-    )
-
-    const prepared = await prepareAndroidApiKeyZip(keyPath)
-
-    expect(await readZip(prepared.zipPath)).to.deep.equal({[ANDROID_API_KEY_FILE_NAME]: KEY_JSON})
-    await prepared.cleanup()
-  })
-
-  it('rejects a ZIP without a JSON key file and names the files it found', async () => {
-    const keyPath = path.join(workDir, 'apiKey.zip')
-    await writeTestZip(keyPath, {'notes.txt': 'hello'}, ['folder/'])
+  it('rejects a JSON file whose type is not service_account', async () => {
+    const keyPath = path.join(workDir, 'authorized_user.json')
+    fs.writeFileSync(keyPath, JSON.stringify({private_key: 'secret-key', type: 'authorized_user'}))
 
     const error = await expectRejection(prepareAndroidApiKeyZip(keyPath))
 
-    expect(error.message).to.include('does not contain a JSON key file')
-    expect(error.message).to.include(ANDROID_API_KEY_FILE_NAME)
-    expect(error.message).to.include('notes.txt')
+    expect(error.message).to.include('"type": "service_account"')
   })
 
-  it('rejects a ZIP with more than one JSON file', async () => {
-    const keyPath = path.join(workDir, 'apiKey.zip')
-    await writeTestZip(keyPath, {'first.json': KEY_JSON, 'second.json': KEY_JSON})
+  it('rejects a JSON file without a private_key', async () => {
+    const keyPath = path.join(workDir, 'no-key.json')
+    fs.writeFileSync(keyPath, JSON.stringify({type: 'service_account'}))
 
     const error = await expectRejection(prepareAndroidApiKeyZip(keyPath))
 
-    expect(error.message).to.include('more than one JSON file')
-    expect(error.message).to.include('first.json')
-    expect(error.message).to.include('second.json')
+    expect(error.message).to.include('missing "private_key"')
   })
 
-  it('rejects a ZIP whose JSON key is not valid JSON', async () => {
-    const keyPath = path.join(workDir, 'apiKey.zip')
-    await writeTestZip(keyPath, {'privateKey.json': 'not json'})
+  it('rejects a JSON file with an empty private_key', async () => {
+    const keyPath = path.join(workDir, 'empty-key.json')
+    fs.writeFileSync(keyPath, JSON.stringify({private_key: '', type: 'service_account'}))
 
     const error = await expectRejection(prepareAndroidApiKeyZip(keyPath))
 
-    expect(error.message).to.include('not valid JSON')
+    expect(error.message).to.include('missing "private_key"')
+  })
+
+  it('rejects a JSON file that is not an object', async () => {
+    const keyPath = path.join(workDir, 'array.json')
+    fs.writeFileSync(keyPath, '[]')
+
+    const error = await expectRejection(prepareAndroidApiKeyZip(keyPath))
+
+    expect(error.message).to.include('is not a JSON key file')
   })
 
   it('rejects a file that is neither a ZIP nor a JSON key', async () => {
