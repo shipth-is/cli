@@ -21,6 +21,18 @@ export default class GameIosAppCreate extends BaseGameCommand<typeof GameIosAppC
     quiet: Flags.boolean({char: 'q', description: 'Avoid output except for interactions and errors'}),
   }
 
+  // sync reads the Godot project in this folder, so only run it in this game's folder
+  public async syncCapabilities(gameId: string): Promise<void> {
+    if (!this.isLocalProject(gameId)) {
+      this.log(
+        "Capabilities were not synced: this folder is not this game's. Run `shipthis game ios app sync` from the game's own folder.",
+      )
+      return
+    }
+
+    await this.config.runCommand('game:ios:app:sync')
+  }
+
   public async run(): Promise<void> {
     const game = await this.getGame()
     const authState = await this.refreshAppleAuthState()
@@ -83,7 +95,7 @@ export default class GameIosAppCreate extends BaseGameCommand<typeof GameIosAppC
 
     const handleComplete = async () => {
       // TODO: this doesn't work correctly?
-      await this.config.runCommand('game:ios:app:sync', ['--gameId', game.id])
+      await this.syncCapabilities(game.id)
       // TODO: without this it hangs?
       process.exit(0)
     }
