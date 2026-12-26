@@ -7,12 +7,12 @@ import {getProjectCredentials, importCredential} from '@cli/api/credentials/inde
 import {BaseGameAndroidCommand} from '@cli/baseCommands/index.js'
 import {Command, RunWithSpinner} from '@cli/components/index.js'
 import {CredentialsType, Platform} from '@cli/types'
-
+import {prepareAndroidApiKeyZip} from '@cli/utils/credentials/importZip.js'
 
 export default class GameAndroidApiKeyImport extends BaseGameAndroidCommand<typeof GameAndroidApiKeyImport> {
   static override args = {
     file: Args.string({
-      description: 'Name of the ZIP file to import (must be in the same format as the export)',
+      description: 'Path to the service account JSON key file, or a ZIP file to upload unchanged',
       required: true,
     }),
   }
@@ -20,7 +20,10 @@ export default class GameAndroidApiKeyImport extends BaseGameAndroidCommand<type
   static override description =
     'Imports an Android Service Account API Key to your ShipThis account for the specified game.'
 
-  static override examples = ['<%= config.bin %> <%= command.id %> apiKey.zip']
+  static override examples = [
+    '<%= config.bin %> <%= command.id %> apiKey.zip',
+    '<%= config.bin %> <%= command.id %> my-project-123456.json',
+  ]
 
   static override flags = {
     force: Flags.boolean({char: 'f'}),
@@ -54,14 +57,19 @@ export default class GameAndroidApiKeyImport extends BaseGameAndroidCommand<type
     render(
       <Command command={this}>
         <RunWithSpinner
-          executeMethod={() =>
-            importCredential({
-              platform: Platform.ANDROID,
-              projectId: game.id,
-              type: CredentialsType.KEY,
-              zipPath: file,
-            })
-          }
+          executeMethod={async () => {
+            const prepared = await prepareAndroidApiKeyZip(file)
+            try {
+              return await importCredential({
+                platform: Platform.ANDROID,
+                projectId: game.id,
+                type: CredentialsType.KEY,
+                zipPath: prepared.zipPath,
+              })
+            } finally {
+              await prepared.cleanup()
+            }
+          }}
           msgComplete={`Android Service Account API Key imported from ${file}`}
           msgInProgress={`Importing Android Service Account API Key from ${file}...`}
           onComplete={handleComplete}
