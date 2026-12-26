@@ -8,12 +8,11 @@ Synchronizes the Apple App "BundleId" with the capabilities from the local proje
 
 ```help
 USAGE
-  $ shipthis game ios app sync [-f] [-g <value>] [-q]
+  $ shipthis game ios app sync [-f] [-q]
 
 FLAGS
   -f, --force
-  -g, --gameId=<value>  The ID of the game
-  -q, --quiet           Avoid output except for interactions and errors
+  -q, --quiet  Avoid output except for interactions and errors
 
 DESCRIPTION
   Synchronizes the Apple App "BundleId" with the capabilities from the local project.

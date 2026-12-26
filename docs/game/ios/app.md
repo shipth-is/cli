@@ -126,7 +126,7 @@ EXAMPLES
 
 Synchronizes the Apple App **Bundle ID** with the capabilities defined in your Godot iOS export preset.
 
-This command reads your **export_presets.cfg** (iOS preset) and enables or disables the corresponding capabilities on the Bundle ID in the Apple Developer Portal.
+Run it from the game's own folder. This command reads your **export_presets.cfg** (iOS preset) and enables or disables the corresponding capabilities on the Bundle ID in the Apple Developer Portal.
 
 **Godot options that are synced**
 
@@ -150,12 +150,11 @@ ShipThis will use default values for this file if it does not exist.
 
 ```help
 USAGE
-  $ shipthis game ios app sync [-f] [-g <value>] [-q]
+  $ shipthis game ios app sync [-f] [-q]
 
 FLAGS
   -f, --force
-  -g, --gameId=<value>  The ID of the game
-  -q, --quiet           Avoid output except for interactions and errors
+  -q, --quiet  Avoid output except for interactions and errors
 
 DESCRIPTION
   Synchronizes the Apple App "BundleId" with the capabilities from the local project.

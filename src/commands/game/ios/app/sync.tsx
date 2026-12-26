@@ -1,12 +1,13 @@
 import {Flags} from '@oclif/core'
 import {render} from 'ink'
 
+import {getProject} from '@cli/api/index.js'
 import {CapabilityTypeOption} from '@cli/apple/expo.js'
-import {BaseGameCommand} from '@cli/baseCommands/index.js'
+import {BaseAuthenticatedCommand} from '@cli/baseCommands/index.js'
 import {Command, RunWithSpinner} from '@cli/components/index.js'
 import {fetchBundleId} from '@cli/utils/index.js'
 
-export default class GameIosAppSync extends BaseGameCommand<typeof GameIosAppSync> {
+export default class GameIosAppSync extends BaseAuthenticatedCommand<typeof GameIosAppSync> {
   static override args = {}
 
   static override description = 'Synchronizes the Apple App "BundleId" with the capabilities from the local project.'
@@ -15,12 +16,14 @@ export default class GameIosAppSync extends BaseGameCommand<typeof GameIosAppSyn
 
   static override flags = {
     force: Flags.boolean({char: 'f'}), // not used but don't remove or the wizard breaks
-    gameId: Flags.string({char: 'g', description: 'The ID of the game'}),
     quiet: Flags.boolean({char: 'q', description: 'Avoid output except for interactions and errors'}),
   }
 
   public async run(): Promise<void> {
-    const game = await this.getGame()
+    // The capabilities are read from this folder, so the game is the one in its shipthis.json
+    const {project} = this.getProjectConfigSafe()
+    if (!project) return this.error("No shipthis.json here. Run this command from the game's own folder.")
+    const game = await getProject(project.id)
     const authState = await this.refreshAppleAuthState()
     const ctx = authState.context
 
