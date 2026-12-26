@@ -45,6 +45,8 @@ const GODOT_VERSION_SHAPE = /^\d+\.\d+(\.\d+)?$/
 const STORE_VERSION_SHAPE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const ANDROID_SEGMENT_SHAPE = /^[A-Za-z][\dA-Za-z_]*$/
 const IOS_SEGMENT_SHAPE = /^[\dA-Za-z-]+$/
+// Google Play does not accept an application ID that starts with com.example.
+const ANDROID_PACKAGE_EXAMPLE_PREFIX = 'com.example.'
 
 /**
  * True when the body of GET /godot/versions is a bare array of major.minor strings.
@@ -98,6 +100,16 @@ export function isValidAndroidPackageName(packageName: string): boolean {
   const segments = packageName.trim().split('.')
   if (segments.length < 2) return false
   return segments.every((segment) => ANDROID_SEGMENT_SHAPE.test(segment))
+}
+
+/** True when the name uses the reserved com.example. prefix, which Google Play rejects. */
+export function isReservedAndroidPackageName(packageName: string): boolean {
+  return packageName.trim().toLowerCase().startsWith(ANDROID_PACKAGE_EXAMPLE_PREFIX)
+}
+
+/** True when the name is well formed and one Google Play accepts from a new app. */
+export function isUsableAndroidPackageName(packageName: null | string | undefined): packageName is string {
+  return Boolean(packageName && isValidAndroidPackageName(packageName) && !isReservedAndroidPackageName(packageName))
 }
 
 /** True when the bundle ID is one Apple accepts. */
@@ -166,6 +178,14 @@ function validateBuildNumber(buildNumber: number): DetailsValidationError | null
 }
 
 function validateAndroidPackageName(packageName: string): DetailsValidationError | null {
+  if (isReservedAndroidPackageName(packageName)) {
+    return {
+      message:
+        `"${packageName}" starts with com.example., which Google Play does not accept.\n` +
+        'Choose your own package name, such as com.mystudio.mygame.',
+      ref: ANDROID_APPLICATION_ID_DOCS,
+    }
+  }
   if (isValidAndroidPackageName(packageName)) return null
 
   return {

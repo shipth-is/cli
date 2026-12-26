@@ -241,6 +241,17 @@ describe('validateDetailsValues', () => {
     expect(validateDetailsValues({androidPackageName: 'com.new.game'})).to.equal(null)
   })
 
+  it('rejects a package name that starts with com.example., which Google Play does not accept', () => {
+    const error = validateDetailsValues({androidPackageName: 'com.example.mygame'})
+    expect(error?.message).to.contain('"com.example.mygame" starts with com.example.')
+    expect(error?.message).to.contain('Google Play')
+    expect(error?.ref).to.equal('https://developer.android.com/build/configure-app-module#set-application-id')
+  })
+
+  it('accepts a package name that only contains example after the first segments', () => {
+    expect(validateDetailsValues({androidPackageName: 'com.mystudio.example'})).to.equal(null)
+  })
+
   it('names the underscore in an iOS bundle ID error', () => {
     const error = validateDetailsValues({iosBundleId: 'com.mystudio_game'})
     expect(error?.message).to.contain('underscore')

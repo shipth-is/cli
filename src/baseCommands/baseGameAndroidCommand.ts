@@ -2,6 +2,7 @@ import {Command} from '@oclif/core'
 
 import {getGoogleStatus} from '@cli/api/index.js'
 import {getInput, getSuggestedAndroidPackageName} from '@cli/utils/index.js'
+import {validateDetailsValues} from '@cli/utils/validation.js'
 
 import {BaseGameCommand} from './baseGameCommand.js'
 
@@ -40,8 +41,20 @@ export abstract class BaseGameAndroidCommand<T extends typeof Command> extends B
     const game = await this.getGame()
     const suggested = await getSuggestedAndroidPackageName(game, this.isLocalProject(game.id))
     const question = `Please enter the Android Package Name, or press enter to use ${suggested}: `
-    const entered = await getInput(question)
-    return entered || suggested
+    this.log("You can't change the package name after you publish to Google Play.")
+
+    for (;;) {
+      const entered = await this.askForAndroidPackageName(question)
+      const packageName = (entered || suggested).trim()
+      const error = validateDetailsValues({androidPackageName: packageName})
+      if (!error) return packageName
+      this.log(error.message)
+    }
+  }
+
+  // Separated so tests can answer prompts without a terminal
+  protected async askForAndroidPackageName(question: string): Promise<string> {
+    return getInput(question)
   }
 
   public async init(): Promise<void> {

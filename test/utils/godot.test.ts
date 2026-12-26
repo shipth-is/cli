@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
@@ -301,7 +303,8 @@ describe('Godot package name and bundle ID suggestions', () => {
   const originalCwd = process.cwd()
   const exportFixture = path.resolve(__dirname, '../fixtures/godot/v4_2_export')
   const emptyFixture = path.resolve(__dirname, '../fixtures')
-  const game = {name: 'Dodge the Creeps', details: {}}
+  const game = {id: '350897fe-1111-4222-8333-444455556666', name: 'Dodge the Creeps', details: {}}
+  const fallback = 'com.shipthis.game350897fe'
 
   afterEach(() => {
     process.chdir(originalCwd)
@@ -333,28 +336,53 @@ describe('Godot package name and bundle ID suggestions', () => {
     expect(output).to.deep.equal([])
   })
 
-  it('suggests from the local Godot project when the folder is the same game', async () => {
+  it('ignores the example Godot package name for Android but still suggests the bundle ID for iOS', async () => {
     process.chdir(exportFixture)
-    expect(await getSuggestedAndroidPackageName(game, true)).to.equal('com.example.fromgodot')
+    expect(await getSuggestedAndroidPackageName(game, true)).to.equal(fallback)
     expect(await getSuggestedIosBundleId(game, true)).to.equal('com.example.iosgodot')
+  })
+
+  it('suggests a valid Godot package name for Android', async () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipthis-godot-package-'))
+    try {
+      fs.copyFileSync(path.join(exportFixture, 'project.godot'), path.join(tempDir, 'project.godot'))
+      const presets = fs
+        .readFileSync(path.join(exportFixture, 'export_presets.cfg'), 'utf8')
+        .replace('com.example.fromgodot', 'com.mystudio.dodge')
+      fs.writeFileSync(path.join(tempDir, 'export_presets.cfg'), presets)
+      process.chdir(tempDir)
+      expect(await getSuggestedAndroidPackageName(game, true)).to.equal('com.mystudio.dodge')
+    } finally {
+      process.chdir(originalCwd)
+      fs.rmSync(tempDir, {force: true, recursive: true})
+    }
   })
 
   it('ignores the local Godot project when --gameId is another game', async () => {
     process.chdir(exportFixture)
-    expect(await getSuggestedAndroidPackageName(game, false)).to.equal('com.dodge.the.creeps')
+    expect(await getSuggestedAndroidPackageName(game, false)).to.equal(fallback)
     expect(await getSuggestedIosBundleId(game, false)).to.equal('com.dodge.the.creeps')
   })
 
-  it('suggests a generated name in an empty folder without a project.godot', async () => {
+  it('suggests the game ID fallback for Android in an empty folder without a project.godot', async () => {
     process.chdir(emptyFixture)
-    expect(await getSuggestedAndroidPackageName(game, true)).to.equal('com.dodge.the.creeps')
+    expect(await getSuggestedAndroidPackageName(game, true)).to.equal(fallback)
     expect(await getSuggestedIosBundleId(game, true)).to.equal('com.dodge.the.creeps')
   })
 
   it('prefers the bundle ID already set on the game', async () => {
     process.chdir(exportFixture)
-    const existing = {name: 'Dodge the Creeps', details: {iosBundleId: 'com.existing.game'}}
+    const existing = {id: game.id, name: 'Dodge the Creeps', details: {iosBundleId: 'com.existing.game'}}
     expect(await getSuggestedAndroidPackageName(existing, true)).to.equal('com.existing.game')
     expect(await getSuggestedIosBundleId(existing, true)).to.equal('com.existing.game')
   })
+
+  for (const iosBundleId of ['com.my-studio.game', 'com.example.game']) {
+    it(`does not suggest the iOS bundle ID "${iosBundleId}" for Android`, async () => {
+      process.chdir(exportFixture)
+      const existing = {id: game.id, name: 'Dodge the Creeps', details: {iosBundleId}}
+      expect(await getSuggestedAndroidPackageName(existing, true)).to.equal(fallback)
+      expect(await getSuggestedIosBundleId(existing, true)).to.equal(iosBundleId)
+    })
+  }
 })
