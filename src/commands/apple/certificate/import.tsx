@@ -12,7 +12,7 @@ import {CredentialsType, Platform} from '@cli/types'
 export default class AppleCertificateImport extends BaseAuthenticatedCommand<typeof AppleCertificateImport> {
   static override args = {
     file: Args.string({
-      description: 'Name of the ZIP file to import (must be in the same format as the export)',
+      description: 'Path to a ZIP file with certificate.p12 and password.txt',
       required: true,
     }),
   }

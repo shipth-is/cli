@@ -12,7 +12,7 @@ USAGE
     <value>]
 
 ARGUMENTS
-  [FILE]  Path to the ZIP file to import (must be in the same format as the export)
+  [FILE]  Path to a ZIP file with keyStore.jks, password.txt and keyPassword.txt
 
 FLAGS
   -f, --force                     Overwrite any existing keystore without confirmation

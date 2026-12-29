@@ -12,12 +12,14 @@ import {CredentialsType, Platform} from '@cli/types'
 export default class GameIosProfileImport extends BaseGameCommand<typeof GameIosProfileImport> {
   static override args = {
     file: Args.string({
-      description: 'Name of the ZIP file to import (must be in the same format as the export)',
+      description: 
+        'Path to a ZIP file with one .mobileprovision file (any name). It must be an App Store profile for the bundle ID of this game, and include your Apple Distribution Certificate',
       required: true,
     }),
   }
 
-  static override description = 'Imports a Mobile Provisioning Profile to your ShipThis account'
+  static override description =
+    'Imports a Mobile Provisioning Profile to your ShipThis account. The backend adds your Apple certificate, so import or create that first.'
 
   static override examples = ['<%= config.bin %> <%= command.id %> profile.zip']
 

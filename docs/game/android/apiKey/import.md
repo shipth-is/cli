@@ -11,7 +11,7 @@ USAGE
   $ shipthis game android apiKey import FILE [-f] [-g <value>]
 
 ARGUMENTS
-  FILE  Path to the service account JSON key file, or a ZIP file to upload unchanged
+  FILE  Path to the service account JSON key file, or a ZIP file with privateKey.json to upload unchanged
 
 FLAGS
   -f, --force
