@@ -16,8 +16,10 @@ import {
   getGodotAndroidPackageName,
   getGodotAppleBundleIdentifier,
   getGodotProjectCapabilities,
+  getGodotPushNotificationsWarning,
   getGodotVersion,
   getGodotVersionDrift,
+  getPushNotificationsWarning,
   readGodotVersion,
 } from '../../src/utils/godot.js'
 import {getSuggestedAndroidPackageName, getSuggestedIosBundleId} from '../../src/utils/index.js'
@@ -49,6 +51,32 @@ describe('getGodotProjectCapabilities', () => {
       options: {'capabilities/push_notifications': true},
     })
     expect(caps).to.include(CapabilityType.PUSH_NOTIFICATIONS)
+  })
+
+  for (const value of ['', 'Unknown', 'disabled', ' Production ']) {
+    it(`returns PUSH_NOTIFICATIONS when entitlements/push_notifications is ${JSON.stringify(value)}`, async () => {
+      const caps = await getGodotProjectCapabilities(Platform.IOS, {
+        options: {'entitlements/push_notifications': value},
+      })
+      expect(caps).to.include(CapabilityType.PUSH_NOTIFICATIONS)
+    })
+  }
+
+  it('does not include PUSH_NOTIFICATIONS when entitlements/push_notifications is missing', async () => {
+    const caps = await getGodotProjectCapabilities(Platform.IOS, {
+      options: {'capabilities/push_notifications': false},
+    })
+    expect(caps).not.to.include(CapabilityType.PUSH_NOTIFICATIONS)
+  })
+
+  it('does not include PUSH_NOTIFICATIONS when Disabled overrides legacy push', async () => {
+    const caps = await getGodotProjectCapabilities(Platform.IOS, {
+      options: {
+        'entitlements/push_notifications': 'Disabled',
+        'capabilities/push_notifications': true,
+      },
+    })
+    expect(caps).not.to.include(CapabilityType.PUSH_NOTIFICATIONS)
   })
 
   it('returns INCREASED_MEMORY_LIMIT and GAME_CENTER when enabled', async () => {
@@ -128,6 +156,78 @@ describe('getGodotProjectCapabilities', () => {
       },
     })
     expect(caps).to.include(CapabilityType.ASSOCIATED_DOMAINS)
+  })
+})
+
+describe('getPushNotificationsWarning', () => {
+  it('returns undefined when entitlements/push_notifications is missing', () => {
+    expect(getPushNotificationsWarning({})).to.equal(undefined)
+    expect(getPushNotificationsWarning({'capabilities/push_notifications': true})).to.equal(undefined)
+  })
+
+  for (const value of ['Disabled', 'Production', 'Development']) {
+    it(`returns undefined when entitlements/push_notifications is ${value}`, () => {
+      expect(getPushNotificationsWarning({'entitlements/push_notifications': value})).to.equal(undefined)
+    })
+  }
+
+  it('warns when entitlements/push_notifications is blank', () => {
+    const warning = getPushNotificationsWarning({'entitlements/push_notifications': ''})
+    expect(warning).to.include('`entitlements/push_notifications` is blank in export_presets.cfg.')
+    expect(warning).to.include('Godot treats this as on')
+    expect(warning).to.include('Set it to `Disabled` or `Production`.')
+  })
+
+  for (const value of ['Unknown', 'disabled', 'Production ']) {
+    it(`warns when entitlements/push_notifications is ${value}`, () => {
+      const warning = getPushNotificationsWarning({'entitlements/push_notifications': value})
+      expect(warning).to.include(`\`entitlements/push_notifications\` is set to ${JSON.stringify(value)}`)
+      expect(warning).to.include('Godot treats this as on')
+      expect(warning).to.include('Set it to `Disabled`, `Production` or `Development`.')
+    })
+  }
+})
+
+describe('getGodotPushNotificationsWarning', () => {
+  const originalCwd = process.cwd()
+  const projectFixture = path.resolve(__dirname, '../fixtures/godot/v4_2_export')
+  let tempDir: string
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipthis-godot-push-'))
+    fs.copyFileSync(path.join(projectFixture, 'project.godot'), path.join(tempDir, 'project.godot'))
+    process.chdir(tempDir)
+  })
+
+  afterEach(() => {
+    process.chdir(originalCwd)
+    fs.rmSync(tempDir, {force: true, recursive: true})
+  })
+
+  function writePreset(extraOptions: string) {
+    const presets = fs
+      .readFileSync(path.join(projectFixture, 'export_presets.cfg'), 'utf8')
+      .replace('[preset.1.options]\n', `[preset.1.options]\n${extraOptions}\n`)
+    fs.writeFileSync(path.join(tempDir, 'export_presets.cfg'), presets)
+  }
+
+  it('returns undefined when there is no export_presets.cfg', async () => {
+    expect(await getGodotPushNotificationsWarning()).to.equal(undefined)
+  })
+
+  it('returns undefined when the iOS preset has a valid push setting', async () => {
+    writePreset('entitlements/push_notifications="Production"')
+    expect(await getGodotPushNotificationsWarning()).to.equal(undefined)
+  })
+
+  it('warns about a blank push setting in the iOS preset', async () => {
+    writePreset('entitlements/push_notifications=""')
+    expect(await getGodotPushNotificationsWarning()).to.include('is blank in export_presets.cfg')
+  })
+
+  it('warns about an unknown push setting in the iOS preset', async () => {
+    writePreset('entitlements/push_notifications="Unknown"')
+    expect(await getGodotPushNotificationsWarning()).to.include('is set to "Unknown"')
   })
 })
 

@@ -5,6 +5,7 @@ import {getProject} from '@cli/api/index.js'
 import {CapabilityTypeOption} from '@cli/apple/expo.js'
 import {BaseAuthenticatedCommand} from '@cli/baseCommands/index.js'
 import {Command, RunWithSpinner} from '@cli/components/index.js'
+import {getGodotPushNotificationsWarning} from '@cli/utils/godot.js'
 import {fetchBundleId} from '@cli/utils/index.js'
 
 export default class GameIosAppSync extends BaseAuthenticatedCommand<typeof GameIosAppSync> {
@@ -19,6 +20,22 @@ export default class GameIosAppSync extends BaseAuthenticatedCommand<typeof Game
     quiet: Flags.boolean({char: 'q', description: 'Avoid output except for interactions and errors'}),
   }
 
+  public async warnAboutPushNotifications(): Promise<string | undefined> {
+    if (this.flags.quiet) return undefined
+    const pushNotificationsWarning = await getGodotPushNotificationsWarning()
+    if (pushNotificationsWarning) this.warn(pushNotificationsWarning)
+    return pushNotificationsWarning
+  }
+
+  public async showStatus(gameId: string, pushNotificationsWarning?: string): Promise<void> {
+    await this.config.runCommand('game:ios:app:status', [
+      '--gameId',
+      gameId,
+      // sync already showed the push notification warning above
+      ...(pushNotificationsWarning ? ['--skipPushNotificationsWarning'] : []),
+    ])
+  }
+
   public async run(): Promise<void> {
     // The capabilities are read from this folder, so the game is the one in its shipthis.json
     const {project} = this.getProjectConfigSafe()
@@ -29,6 +46,8 @@ export default class GameIosAppSync extends BaseAuthenticatedCommand<typeof Game
 
     if (!game.details?.iosBundleId) return this.error('Please run `shipthis game ios app create` first')
     const {iosBundleId} = game.details
+
+    const pushNotificationsWarning = await this.warnAboutPushNotifications()
 
     const syncCapabilities = async () => {
       const bundleQueryResponse = await fetchBundleId({ctx, iosBundleId})
@@ -58,7 +77,7 @@ export default class GameIosAppSync extends BaseAuthenticatedCommand<typeof Game
     }
 
     const handleComplete = async () => {
-      await this.config.runCommand('game:ios:app:status', ['--gameId', game.id])
+      await this.showStatus(game.id, pushNotificationsWarning)
     }
 
     if (this.flags.quiet) return await syncCapabilities()
