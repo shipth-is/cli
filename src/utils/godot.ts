@@ -63,18 +63,58 @@ export const GODOT_CAPABILITIES: GodotSyncableCapability[] = [
     })),
 ]
 
+const VALID_PUSH_NOTIFICATION_VALUES = new Set(['Disabled', 'Production', 'Development'])
+
+function hasEntitlementsPush(options: Record<string, unknown>): boolean {
+  return Object.prototype.hasOwnProperty.call(options, 'entitlements/push_notifications')
+}
+
 function isPushEnabled(options: Record<string, unknown>): boolean {
-  const entitlementsPush = options['entitlements/push_notifications']
-  if (entitlementsPush != null) {
-    const s = `${entitlementsPush}`.trim().toLowerCase()
-    if (s === 'production' || s === 'development') return true
-    if (s === 'disabled') return false
+  // Godot treats every value other than exactly "Disabled" as enabled - including a blank value.
+  if (hasEntitlementsPush(options)) {
+    return options['entitlements/push_notifications'] !== 'Disabled'
   }
   const legacyPush = options['capabilities/push_notifications']
   if (legacyPush != null) {
     return `${legacyPush}`.toLowerCase() === 'true'
   }
   return false
+}
+
+/** Godot enables push for a value it does not understand, but the iOS build will likely fail. */
+export function getPushNotificationsWarning(options: Record<string, unknown>): string | undefined {
+  if (!hasEntitlementsPush(options)) return undefined
+  const value = options['entitlements/push_notifications']
+  if (typeof value === 'string' && VALID_PUSH_NOTIFICATION_VALUES.has(value)) return undefined
+
+  const isBlank = value == null || (typeof value === 'string' && value.trim() === '')
+  if (isBlank) {
+    return (
+      '`entitlements/push_notifications` is blank in export_presets.cfg. ' +
+      'Godot treats this as on, but your iOS build will likely fail. ' +
+      'Set it to `Disabled` or `Production`.'
+    )
+  }
+
+  return (
+    `\`entitlements/push_notifications\` is set to ${JSON.stringify(value)} in export_presets.cfg. ` +
+    'Godot treats this as on, but your iOS build will likely fail. ' +
+    'Set it to `Disabled`, `Production` or `Development`.'
+  )
+}
+
+/** Reads the iOS export preset and warns when its push setting is blank or unknown. */
+export async function getGodotPushNotificationsWarning(): Promise<string | undefined> {
+  const exportPresetsPath = getExportPresetsPath()
+  if (!fs.existsSync(exportPresetsPath)) return undefined
+  try {
+    const exportPresets = await loadExportPresets(exportPresetsPath)
+    const preset = findPreset(exportPresets, {platform: 'iOS'})
+    return getPushNotificationsWarning(preset?.options ?? {})
+  } catch {
+    // Malformed presets are reported when the capabilities are loaded.
+    return undefined
+  }
 }
 
 /** Optional override for testing; when set, skip getGodotExportPresets and use these options. */
