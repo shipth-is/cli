@@ -11,7 +11,7 @@ USAGE
   $ shipthis apple certificate import FILE [-f]
 
 ARGUMENTS
-  FILE  Name of the ZIP file to import (must be in the same format as the export)
+  FILE  Path to a ZIP file with certificate.p12 and password.txt
 
 FLAGS
   -f, --force

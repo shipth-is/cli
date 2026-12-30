@@ -1,18 +1,20 @@
 import * as fs from 'node:fs'
 
 import {Args, Flags} from '@oclif/core'
+import chalk from 'chalk'
 import {render} from 'ink'
 
 import {getProjectCredentials} from '@cli/api/credentials/index.js'
 import {BaseGameAndroidCommand, BaseGameCommand} from '@cli/baseCommands/index.js'
 import {CommandGame, ImportKeystore} from '@cli/components/index.js'
 import {CredentialsType, Platform} from '@cli/types'
+import {getErrorMessage} from '@cli/utils/errors.js'
 
 
 export default class GameAndroidKeyStoreImport extends BaseGameCommand<typeof GameAndroidKeyStoreImport> {
   static override args = {
     file: Args.string({
-      description: 'Path to the ZIP file to import (must be in the same format as the export)',
+      description: 'Path to a ZIP file with keyStore.jks, password.txt and keyPassword.txt',
       required: false,
     }),
   }
@@ -85,7 +87,11 @@ export default class GameAndroidKeyStoreImport extends BaseGameCommand<typeof Ga
         <ImportKeystore
           importKeystoreProps={{jksFilePath, keyPassword, keystorePassword, zipFilePath}}
           onComplete={handleComplete}
-          onError={(e) => this.error(e)}
+          onError={(e) => {
+            // this.error() would throw inside a promise, and Node then prints the stack
+            process.stderr.write(`\n${chalk.red('Error:')} ${getErrorMessage(e)}\n`)
+            process.exit(1)
+          }}
         />
       </CommandGame>,
     )

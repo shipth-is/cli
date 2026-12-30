@@ -12,7 +12,7 @@ import {CredentialsType, Platform} from '@cli/types'
 export default class AppleApiKeyImport extends BaseAuthenticatedCommand<typeof AppleApiKeyImport> {
   static override args = {
     file: Args.string({
-      description: 'Name of the ZIP file to import (must be in the same format as the export)',
+      description: 'Path to a ZIP file with key.p8, issuer.txt and keyId.txt',
       required: true,
     }),
   }

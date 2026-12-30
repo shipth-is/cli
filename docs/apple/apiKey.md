@@ -119,7 +119,7 @@ USAGE
   $ shipthis apple apiKey import FILE [-f]
 
 ARGUMENTS
-  FILE  Name of the ZIP file to import (must be in the same format as the export)
+  FILE  Path to a ZIP file with key.p8, issuer.txt and keyId.txt
 
 FLAGS
   -f, --force

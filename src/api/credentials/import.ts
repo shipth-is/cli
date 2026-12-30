@@ -4,7 +4,8 @@ import axios from 'axios'
 
 import {getAuthedHeaders} from '@cli/api/index.js'
 import {API_URL} from '@cli/constants/index.js'
-import {CredentialsType, Platform, ProjectCredential, UserCredential} from '@cli/types'
+import {CredentialsType, HandledError, Platform, ProjectCredential, UserCredential} from '@cli/types/index.js'
+import {getErrorMessage} from '@cli/utils/errors.js'
 
 interface ImportTicket {
   url: string
@@ -32,7 +33,7 @@ export interface ImportCredentialProps {
   zipPath: string
 }
 
-export async function importCredential({
+async function uploadAndImport({
   platform,
   projectId,
   type,
@@ -71,4 +72,13 @@ export async function importCredential({
   }
 
   return publicCredential as UserCredential
+}
+
+// The backend says what is wrong with a ZIP, so report that instead of the status code
+export async function importCredential(props: ImportCredentialProps): Promise<ProjectCredential | UserCredential> {
+  try {
+    return await uploadAndImport(props)
+  } catch (error: any) {
+    throw new HandledError(getErrorMessage(error), error?.response?.status)
+  }
 }
