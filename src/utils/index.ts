@@ -10,7 +10,7 @@ import {JobStage, JobStatus, LogLevel, Platform, Project, ScalarDict} from '@cli
 
 import {getGodotAndroidPackageName, getGodotAppleBundleIdentifier} from './godot.js'
 import {getShortUUID} from './uuid.js'
-import {isUsableAndroidPackageName} from './validation.js'
+import {isUsableAndroidPackageName, isValidIosBundleId} from './validation.js'
 
 export * from './dates.js'
 export * from './dictionary.js'
@@ -236,9 +236,11 @@ export async function getSuggestedIosBundleId(
   game: Pick<Project, 'details' | 'name'>,
   useLocalGodotProject: boolean,
 ): Promise<string> {
-  const generated = generatePackageName(game.name)
+  const saved = game.details?.iosBundleId
+  if (saved && isValidIosBundleId(saved)) return saved.trim()
   const godotBundleId = useLocalGodotProject ? await getGodotAppleBundleIdentifier() : null
-  return game.details?.iosBundleId || godotBundleId || generated || 'com.example.game'
+  if (godotBundleId && isValidIosBundleId(godotBundleId)) return godotBundleId.trim()
+  return generatePackageName(game.name) || 'com.example.game'
 }
 
 // __dirname and import.meta.dirname are not things :(
